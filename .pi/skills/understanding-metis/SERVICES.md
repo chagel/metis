@@ -561,8 +561,11 @@ summarizes what happened since a point (default 7 days): memories changed,
 replies that applied them and how the user reacted (corrected, cancelled,
 forked, or accepted), deletions, workflow gate decisions, hunch outcomes,
 corrections and chat titles over 30 days (`HISTORY`), and
-`can_propose_skills`; `#activity?` (any of those, or 3 new chats) gates the
-nightly run. Memory writes go through `UserMemory#changed_by`, so each lands
+`can_propose_skills`. `#activity?` gates the nightly run, true only for
+activity inside the window: a memory updated, a reply that applied memories,
+a correction, a deletion, a workflow gate decision, a hunch used or
+dismissed, or at least 3 new chats. Proposal rights, the 30-day history and
+expired hunches never wake it. Memory writes go through `UserMemory#changed_by`, so each lands
 as a `MemoryChange` with its actor and reason.
 `MemoryReview` owns the per-user "Memory review" routine (`PURPOSE`,
 `CRON = "0 3 * * *"`, `ensure_for(user, team)`, `activity?(routine)`), an
