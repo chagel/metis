@@ -472,6 +472,7 @@ scope :claimable_by, ->(user) { delegated_for(user).running.unclaimed }
 #   `client` is the self-reported machine name (X-Bridge-Client header).
 # ref — Sentry-style short reference ("CHEESE-1G"), derived from the id
 #   (base-36), no column; dereference accepts either form.
+# decided_at — when a gate was approved / rejected or the step failed.
 # progress (jsonb array) — log_progress! appends bridge progress notes.
 # result (jsonb { status, summary, artifacts }) — read via result_failed?,
 #   result_summary, result_artifact_urls.
@@ -595,16 +596,81 @@ belongs_to :team
 belongs_to :user
 belongs_to :source_conversation, class_name: "Conversation", optional: true  # FK nullify
 
-encrypts :content
-# edited_by_user_at, last_applied_at
+has_many :memory_changes   # newest first
 
-after_create_commit :ensure_review   # MemoryReview.ensure_for(user, team)
+encrypts :content
+# edited_by_user_at, last_applied_at,
+# due_on (date; goal/commitment only), prepared_for_due_on (Foresight fired for that date)
+SNAPSHOT = %w[content kind confidence source due_on]   # what a MemoryChange records
+DATED_KINDS = %w[commitment goal]
+
+after_create_commit :ensure_review       # MemoryReview.ensure_for(user, team)
+after_save_commit :ensure_foresight      # on a new due_on: Foresight.ensure_for (a paused one stays paused)
+# after_create / after_update (SNAPSHOT changed) / before_destroy → MemoryChange.record!
 
 scope :for, ->(user, team) { where(user: user, team: team) }
+scope :due_unprepared                 # dated, due_on set, prepared_for_due_on IS DISTINCT FROM due_on
 def self.available_in?(conversation)  # not a workflow run, user still a member
-def confirm!                          # stated + high
-def edit_by_user(content)             # the user's own wording: stated + high
+def changed_by(actor, conversation: nil, reason: nil)  # tags the next write's MemoryChange; returns self
+def confirm!                          # stated + high, by :user
+def forget_by_user!
+def edit_by_user(attrs)               # content (+ due_on for dated kinds); a content change → stated + high
 ```
+
+## MemoryChange
+
+One change to a user's memory, shown on the memory page so consolidation is
+never silent. Snapshots outlive a forgotten memory.
+
+```ruby
+RETENTION = 90.days
+enum :action, { created: 0, updated: 1, forgotten: 2 }
+enum :actor,  { review: 0, chat: 1, user: 2, system: 3 }, prefix: :by
+belongs_to :team
+belongs_to :user
+belongs_to :user_memory, optional: true    # FK nullify
+belongs_to :conversation, optional: true   # FK nullify
+serialize :before, :after, coder: JSON     # UserMemory::SNAPSHOT hashes
+encrypts :before, :after, :reason
+scope :for, ->(user, team) { where(user: user, team: team) }
+scope :recent                              # within RETENTION, newest first
+def self.record!(memory, action)           # actor from memory.change_actor, else :system
+def self.prune!                            # daily (config/recurring.yml)
+```
+
+## Decision
+
+What Metis proposed or did for a user, why, and how it turned out (P4's
+decision log, `docs/decisions.md`). Owned by its team; points at its subject.
+
+```ruby
+RETENTION = 90.days
+enum :level,   { prepare: 0, propose: 1, act_with_undo: 2, act_silently: 3 }  # DecisionKind::LEVELS
+enum :status,  { proposed: 0, done: 1 }
+enum :outcome, { accepted_unchanged: 0, accepted_edited: 1, rejected: 2, undone: 3, expired: 4 }, prefix: true
+belongs_to :team
+belongs_to :user
+belongs_to :conversation, optional: true   # the run that decided it; FK nullify
+encrypts :summary, :rationale
+# kind (DecisionKind key: memory.write / hunch.prepare / skill.publish / workflow.gate),
+# evidence (jsonb [{ title, url }]), subject_gid (GlobalID, not a polymorphic owner),
+# decided_at, undo_until (end of an act-with-undo window), outcome_at
+scope :for, :newest_first, :open, :settled, :about   # about(subject) by GlobalID
+def self.record!(kind, subject:, user:, team:, summary:, status: :done, ...)  # never raises
+def self.summary_for(user, &)          # the user's language, not the job's
+def self.settle!(subject, outcome)     # the latest open decision about it; never raises
+def self.settle_all!(subjects, outcome, in_window: false)
+def self.settle_due!                   # hourly: open past undo_until → kept
+def self.prune!                        # daily: settled, older than RETENTION
+def self.outcome_counts(decisions)
+```
+
+`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window)`,
+`ALL` keyed by kind, `fetch(key)`. Hooks: `MemoryChange` (by review) and
+`Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
+on approve / request changes / reject; `Agent::SkillManager.propose` logs and
+`Skill` settles on enable or delete; `UserMemory` settles review writes on a
+user edit or forget inside the window.
 
 ## Direction
 
@@ -639,8 +705,13 @@ belongs_to :source_memory, class_name: "UserMemory", optional: true
 belongs_to :conversation, optional: true                      # the foresight run
 encrypts :body, :why_now, :dismiss_reason
 # title, evidence (jsonb [{ title, url }]), outcome_at
-scope :stale, -> { ready.where(created_at: ...TTL.ago) }
-def self.expire_stale!
+scope :newest_first
+scope :best_first             # impact desc, then newest (home page)
+def self.expire_stale!        # hourly; rebroadcasts each owner's badge
+def self.broadcast_badge(user, team)  # ready count over [user, team, :sidebar]
+def self.list_target(direction = nil) # live list id; new hunches prepend over [user, team, :hunches]
+def self.outcome_counts(hunches)      # used / dismissed / expired, used_rate
+def self.outcome_stats(user, team)    # + cost_per_used over every foresight run (nil if unpriced)
 def use!                      # Useful, or the first message of a chat continued from it
 def dismiss!(reason = nil)
 def prompt                    # prefixed to the first message of a continued chat
@@ -656,8 +727,13 @@ each turn alongside the repo's versioned skills. Imported from GitHub via
 belongs_to :team
 belongs_to :created_by, class_name: "User", optional: true
 belongs_to :updated_by, class_name: "User", optional: true
+belongs_to :proposed_by, class_name: "User", optional: true  # memory review's proposal; cleared on enable
 # slug (unique per team), description, content_cache, metadata (jsonb),
 # enabled.
+scope :visible_to, ->(user)   # team skills plus that user's own proposals
+scope :proposals_of, ->(user)
+def proposal?
+def status                    # "proposed" / "enabled" / "disabled"
 ```
 
 ## Invitation
