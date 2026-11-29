@@ -17,13 +17,7 @@
   <% if hunch.why_now.present? %>
     <p class="hunch-why"><%= hunch.why_now %></p>
   <% end %>
-  <% if hunch.evidence.any? %>
-    <ul class="hunch-sources">
-      <% hunch.evidence.each do |source| %>
-        <li><%= link_to source["title"].presence || source["url"], source["url"], target: "_blank", rel: "noopener noreferrer" %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "hunches/sources", evidence: hunch.evidence %>
   <div class="hunch-work" data-hunch-clip-target="work">
     <div class="hunch-body chat-content"><%= markdown(hunch.body) %></div>
   </div>

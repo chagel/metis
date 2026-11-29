@@ -1,0 +1,125 @@
+require "test_helper"
+
+class DecisionTest < ActiveSupport::TestCase
+  setup do
+    @user = User.create!(email: "dc-#{SecureRandom.hex(4)}@example.com", password: "password123")
+    @team = @user.personal_team
+    @review = @user.conversations.create!(team: @team)
+  end
+
+  def review_write(content = "prefers short answers")
+    UserMemory.new(user: @user, team: @team, content: content, kind: :fact).tap do
+      it.changed_by(:review, conversation: @review, reason: "said so twice").save!
+    end
+  end
+
+  test "a review write is logged as acting with an undo window" do
+    review_write
+    decision = Decision.sole
+
+    assert decision.act_with_undo?
+    assert decision.done?
+    assert_equal "Learned: prefers short answers", decision.summary
+    assert_equal "said so twice", decision.rationale
+    assert_equal @review, decision.conversation
+    assert_in_delta 1.day.from_now, decision.undo_until, 5
+  end
+
+  test "a write in chat or by the user isn't a decision Metis made on its own" do
+    memory = UserMemory.create!(user: @user, team: @team, content: "fact", kind: :fact)
+    memory.edit_by_user(content: "a fact")
+    memory.save!
+    assert_equal 0, Decision.count
+  end
+
+  test "once its window passes, a review write settles from what the user did since" do
+    review_write
+    edited = review_write("uses vim")
+    gone = review_write("lives in Paris")
+    decisions = Decision.where(kind: "memory.write").order(:id).to_a
+
+    edited.edit_by_user(content: "uses neovim")
+    edited.save!
+    gone.forget_by_user!
+
+    travel 25.hours do
+      Decision.settle_due!
+    end
+    assert_equal %w[accepted_unchanged accepted_edited undone], decisions.map { it.reload.outcome }
+  end
+
+  test "a summary is written in the user's language, not the job's" do
+    @user.update!(language: "zh-CN")
+    review_write
+    assert_equal "学到：prefers short answers", Decision.sole.summary
+  end
+
+  test "an action still in its window stays open" do
+    review_write
+    Decision.settle_due!
+    assert_nil Decision.last.outcome
+  end
+
+  test "logging never breaks the action it records" do
+    assert_nil Decision.record!("memory.write", subject: @review, user: @user, team: @team, summary: "")
+    assert_raises(KeyError) { Decision.record!("nope", subject: @review, user: @user, team: @team, summary: "x") }
+  end
+
+  test "prune drops settled decisions past retention, never open ones" do
+    old = Decision.record!("hunch.prepare", subject: @review, user: @user, team: @team, summary: "old")
+    old.update!(decided_at: 100.days.ago, outcome: :expired)
+    open = Decision.record!("hunch.prepare", subject: @review, user: @user, team: @team, summary: "open")
+    open.update!(decided_at: 100.days.ago)
+
+    Decision.prune!
+    assert_equal [ open ], Decision.all.to_a
+  end
+
+  test "a hunch is logged as prepared work and settles with its outcome" do
+    hunch = ->(title) { Hunch.create!(user: @user, team: @team, title: title, body: "Body", why_now: "Soon", conversation: @review) }
+    used, dismissed, stale = hunch.("Used"), hunch.("Dismissed"), hunch.("Stale")
+    assert Decision.where(kind: "hunch.prepare").all?(&:prepare?)
+
+    used.use!
+    dismissed.dismiss!("not now")
+    stale.update_column(:created_at, 20.days.ago)
+    Hunch.expire_stale!
+
+    outcomes = [ used, dismissed, stale ].map { Decision.about(it).sole.outcome }
+    assert_equal %w[accepted_unchanged rejected expired], outcomes
+  end
+
+  test "a workflow gate is a proposal that approve, request changes or reject settles" do
+    run = @team.workflow_runs.create!(conversation: @user.conversations.create!(team: @team, title: "Release"))
+    task = run.tasks.create!(name: "Draft notes", gate: :approval, status: :running, position: 0)
+
+    task.awaiting_approval!
+    assert Decision.about(task).sole.proposed?
+
+    task.update!(status: :running)
+    assert_equal "accepted_edited", Decision.about(task).sole.outcome
+
+    task.awaiting_approval!
+    task.update!(status: :rejected)
+    assert_equal %w[accepted_edited rejected], Decision.about(task).order(:id).pluck(:outcome)
+  end
+
+  test "a proposed skill settles when enabled, or rejected when deleted" do
+    conversation = @user.conversations.create!(team: @team)
+    md = "---\nname: x\ndescription: weekly report\n---\n\nDo it."
+    Agent::SkillManager.propose(conversation, "slug" => "weekly-report", "content" => md)
+    skill = @team.skills.find_by!(slug: "weekly-report")
+    decision = Decision.about(skill).sole
+    assert decision.proposed?
+    assert_equal conversation, decision.conversation
+
+    skill.update!(enabled: true)
+    assert_equal "accepted_unchanged", decision.reload.outcome
+
+    other = @user.conversations.create!(team: @team)
+    Agent::SkillManager.propose(other, "slug" => "standup", "content" => md)
+    standup = @team.skills.find_by!(slug: "standup")
+    standup.destroy!
+    assert_equal "rejected", Decision.about(standup).sole.outcome
+  end
+end

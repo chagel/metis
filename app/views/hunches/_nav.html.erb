@@ -2,8 +2,9 @@
     Drive visits, so the active row is server-rendered. %>
 <nav class="hnav" aria-label="<%= t("hunches.nav.directions") %>">
   <div class="convo-tabs hnav-tabs" role="tablist">
-    <%= link_to t("hunches.nav.all"), hunches_path, class: class_names("convo-tab", on: @filter != :history) %>
+    <%= link_to t("hunches.nav.all"), hunches_path, class: class_names("convo-tab", on: %i[all direction].include?(@filter)) %>
     <%= link_to t("hunches.nav.history"), hunches_path(view: "history"), class: class_names("convo-tab", on: @filter == :history) %>
+    <%= link_to t("hunches.nav.activity"), activity_hunches_path, class: class_names("convo-tab", on: @filter == :activity) %>
   </div>
 
   <details class="hnav-group" <%= "open" if @directions.empty? %>>

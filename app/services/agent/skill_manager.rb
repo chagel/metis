@@ -67,8 +67,9 @@ module Agent
           if proposed_here?
             failure("This review already proposed a skill. One per review.")
           else
-            persist(@conversation.team.skills.new(slug: slug, enabled: false, created_by: @conversation.user,
-                                                  proposed_by: @conversation.user), "proposed")
+            skill = @conversation.team.skills.new(slug: slug, enabled: false, created_by: @conversation.user,
+                                                  proposed_by: @conversation.user)
+            persist(skill, "proposed").tap { log_proposal(skill) if it[:ok] }
           end
         end
       end
@@ -106,6 +107,14 @@ module Agent
       return failure(skill.errors.full_messages.join("; ")) unless skill.save
 
       { ok: true, action: action, slug: skill.slug, enabled: skill.enabled }
+    end
+
+    # Logged here, not in a Skill callback: only the service knows the review run.
+    def log_proposal(skill)
+      user = @conversation.user
+      Decision.record!("skill.publish", subject: skill, user: user, team: @conversation.team, status: :proposed,
+                       conversation: @conversation, rationale: skill.description,
+                       summary: Decision.summary_for(user) { I18n.t("decisions.summary.skill", slug: skill.slug) })
     end
 
     # Someone else's proposal is invisible here, so it can't be edited or enabled.

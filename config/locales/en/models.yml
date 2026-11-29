@@ -1,4 +1,37 @@
 en:
+  decisions:
+    summary:
+      memory: "%{action}: %{content}"
+      gate: "%{step} is ready for review in %{run}"
+      skill: "Proposed the skill %{slug}"
+    kinds:
+      memory:
+        write: "Memory review"
+      hunch:
+        prepare: "Hunch"
+      skill:
+        publish: "Skill proposal"
+      workflow:
+        gate: "Workflow gate"
+    levels:
+      prepare: "Prepared"
+      propose: "Proposed"
+      act_with_undo: "Acted"
+      act_silently: "Acted silently"
+    open:
+      proposed: "Waiting for you"
+      done: "Open"
+    outcomes:
+      accepted_unchanged: "Kept"
+      accepted_edited: "Edited"
+      rejected: "Rejected"
+      undone: "Undone"
+      expired: "Expired"
+      accepted_unchanged_count: "%{count} kept"
+      accepted_edited_count: "%{count} edited"
+      rejected_count: "%{count} rejected"
+      undone_count: "%{count} undone"
+      expired_count: "%{count} expired"
   task:
     default_name: "the step"
   activerecord:

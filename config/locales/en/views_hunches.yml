@@ -1,5 +1,12 @@
 en:
   hunches:
+    activity:
+      title: "What Metis did"
+      last_30: "Last 30 days: %{counts}"
+      see_run: "see the run"
+      empty:
+        title: "Nothing yet"
+        desc: "What Metis prepares, proposes or does for you on its own shows up here, with why and what you did about it."
     index:
       title: "Hunches"
       history: "History"
@@ -52,6 +59,7 @@ en:
       new: "New direction"
       empty: "Add what Metis should follow with +."
       history: "History"
+      activity: "Activity"
     prompt:
       focus: "This run, focus only on direction #%{id} \"%{title}\"."
       due: "This run, focus only on memory #%{id}, due %{due}: \"%{content}\". Prepare what I'll need for it and record the hunch with memory_id %{id}."

@@ -2,19 +2,25 @@ class HunchesController < ApplicationController
   layout "chat"
 
   DISMISS_REASONS = %w[not_relevant already_done wrong_timing not_good_enough].freeze
+  ACTIVITY_LIMIT = 100
 
-  before_action :set_nav_badges, only: :index
+  before_action :set_nav, only: %i[index activity]
   before_action :set_hunch, only: %i[useful dismiss]
 
   def index
-    @directions = directions.order(:status, :created_at)
-    @ready_counts = hunches.ready.group(:direction_id).count
     @filter = filter
     @direction = directions.find_by(id: params[:direction]) if @filter == :direction
     @outcomes = Hunch.outcome_counts(hunches.where(direction: @direction)) if @direction
     @stats = Hunch.outcome_stats(current_user, current_team) if @filter == :history
     @hunches = filtered.newest_first.includes(:direction, :source_memory).limit(@filter == :history ? 50 : nil).load
     @last_run = Foresight.last_run_for(current_user, current_team)
+  end
+
+  # What Metis prepared, proposed or did, and how each turned out.
+  def activity
+    @filter = :activity
+    @decisions = decisions.newest_first.includes(:conversation).limit(ACTIVITY_LIMIT)
+    @outcomes = Decision.outcome_counts(decisions.where(decided_at: 30.days.ago..))
   end
 
   # Fires foresight now, focused on one direction when one is selected; its
@@ -49,11 +55,16 @@ class HunchesController < ApplicationController
 
   def hunches = Hunch.for(current_user, current_team)
 
-  # The Hunches sidebar shows only the nav badges, not the chat list.
-  def set_nav_badges
+  def decisions = Decision.for(current_user, current_team)
+
+  # The Hunches sidebar: directions and the nav badges, not the chat list.
+  def set_nav
     set_sidebar_params
     @needs_you = needs_you_conversations
+    @directions = directions.order(:status, :created_at)
+    @ready_counts = hunches.ready.group(:direction_id).count
   end
+
   def directions = Direction.for(current_user, current_team)
 
   def filter
