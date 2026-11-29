@@ -1,0 +1,18 @@
+<footer class="hunch-actions">
+  <%= link_to t("hunches.hunch.continue"), root_path(hunch: hunch.id), class: "btn btn-primary btn-sm", data: { turbo_frame: "_top" } %>
+  <%= button_to t("hunches.hunch.useful"), useful_hunch_path(hunch), method: :patch, class: "btn btn-ghost btn-sm" %>
+  <button type="button" class="btn btn-ghost btn-sm" data-action="hunch#dismiss"><%= t("hunches.hunch.dismiss") %></button>
+</footer>
+<%= form_with url: dismiss_hunch_path(hunch), method: :patch, class: "hunch-dismiss" do %>
+  <p class="hunch-dismiss-q"><%= t("hunches.hunch.dismiss_question") %></p>
+  <div class="hunch-reasons">
+    <% HunchesController::DISMISS_REASONS.each do |key| %>
+      <button type="submit" name="reason" value="<%= key %>" class="board-chip"><%= t("hunches.hunch.reasons.#{key}") %></button>
+    <% end %>
+  </div>
+  <div class="hunch-mode-actions">
+    <%= text_field_tag :reason_text, nil, placeholder: t("hunches.hunch.reason_placeholder"), class: "team-input", "aria-label": t("hunches.hunch.reason_placeholder") %>
+    <%= submit_tag t("hunches.hunch.dismiss"), class: "btn btn-ghost btn-sm" %>
+    <button type="button" class="btn btn-ghost btn-sm" data-action="hunch#cancel"><%= t("hunches.hunch.cancel") %></button>
+  </div>
+<% end %>

@@ -25,6 +25,7 @@ class Hunch < ApplicationRecord
 
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :newest_first, -> { order(created_at: :desc) }
+  scope :best_first, -> { order(impact: :desc, created_at: :desc) }
 
   # Run hourly (config/recurring.yml).
   def self.expire_stale!

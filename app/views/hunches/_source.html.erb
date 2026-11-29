@@ -1,0 +1,7 @@
+<% if hunch.direction %>
+  <span><%= link_to hunch.direction.title, hunches_path(direction: hunch.direction.id), class: "hunch-source", data: { turbo_frame: "_top" } %></span>
+<% elsif hunch.source_memory %>
+  <span><%= link_to t("hunches.hunch.source.#{hunch.source_memory.kind}", default: t("hunches.hunch.source.memory"), memory: hunch.source_memory.content.truncate(40)),
+              memories_path(kind: hunch.source_memory.kind, highlight: hunch.source_memory.id),
+              class: "hunch-source", title: hunch.source_memory.content, data: { turbo_frame: "_top" } %></span>
+<% end %>

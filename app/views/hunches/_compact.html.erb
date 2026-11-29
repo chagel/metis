@@ -1,0 +1,6 @@
+<article class="hunch hunch-compact" id="<%= dom_id(hunch) %>" data-controller="hunch">
+  <h3 class="hunch-title"><%= hunch.title %></h3>
+  <p class="hunch-meta routine-meta"><%= render "hunches/source", hunch: hunch %></p>
+  <% if hunch.why_now.present? %><p class="hunch-why"><%= hunch.why_now.truncate(140) %></p><% end %>
+  <%= render "hunches/actions", hunch: hunch %>
+</article>

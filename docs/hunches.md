@@ -81,6 +81,11 @@ creation or status change re-renders the badge over the user's sidebar
 stream (`Hunch.broadcast_badge`, also after `expire_stale!`), and a new hunch
 is prepended to an open Ready or direction list (`[user, team, :hunches]`).
 
+The home page (`/`) shows the top three ready hunches under the composer,
+highest impact then newest (`Hunch.best_first`), as compact cards with the
+same actions and a link to the tab. It isn't live; it's read on each visit,
+and continuing a hunch hides the list.
+
 `status` is the outcome: `ready`, then `used` (Useful, or the first message
 of a chat continued from it), `dismissed` (with an optional reason), or `expired` (left `ready` for
 `Hunch::TTL`, 14 days; `Hunch.expire_stale!` runs hourly from
