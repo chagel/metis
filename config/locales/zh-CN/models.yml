@@ -1,4 +1,37 @@
 "zh-CN":
+  decisions:
+    summary:
+      memory: "%{action}：%{content}"
+      gate: "%{run} 中的 %{step} 等待审阅"
+      skill: "提议了技能 %{slug}"
+    kinds:
+      memory:
+        write: "记忆整理"
+      hunch:
+        prepare: "预感"
+      skill:
+        publish: "技能提议"
+      workflow:
+        gate: "工作流关卡"
+    levels:
+      prepare: "已准备"
+      propose: "已提议"
+      act_with_undo: "已执行"
+      act_silently: "已静默执行"
+    open:
+      proposed: "等你处理"
+      done: "进行中"
+    outcomes:
+      accepted_unchanged: "已保留"
+      accepted_edited: "已修改"
+      rejected: "已拒绝"
+      undone: "已撤销"
+      expired: "已过期"
+      accepted_unchanged_count: "保留 %{count}"
+      accepted_edited_count: "修改 %{count}"
+      rejected_count: "拒绝 %{count}"
+      undone_count: "撤销 %{count}"
+      expired_count: "过期 %{count}"
   task:
     default_name: "该步骤"
   activerecord:

@@ -34,6 +34,41 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(other)}.is-highlighted", count: 0
   end
 
+  test "activity lists what Metis did for this user, newest first, with outcomes" do
+    kept = hunch(title: "Draft reply")
+    kept.use!
+    hunch(title: "Newer brief")
+    other = User.create!(email: "hc-o-#{SecureRandom.hex(4)}@example.com", password: "password123")
+    Hunch.create!(user: other, team: other.personal_team, title: "Theirs", body: "x")
+
+    get activity_hunches_path
+    assert_response :success
+    assert_equal [ "Newer brief", "Draft reply" ], css_select(".decision .hunch-title").map { it.text.strip }
+    assert_select ".decision", text: /Kept/
+    assert_select ".hunches-sub", text: /1 kept/
+    assert_select ".convo-tab.on[href=?]", activity_hunches_path
+  end
+
+  test "activity pages older decisions behind an Older link" do
+    conversation = @user.conversations.create!(team: @team)
+    (HunchesController::ACTIVITY_PAGE_SIZE + 1).times do |i|
+      Decision.record!("hunch.prepare", subject: conversation, user: @user, team: @team, summary: "Brief #{i}")
+    end
+
+    get activity_hunches_path
+    assert_select ".decision", count: HunchesController::ACTIVITY_PAGE_SIZE
+    assert_select "a.hunch-older[href=?]", activity_hunches_path(page: 2)
+
+    get activity_hunches_path(page: 2)
+    assert_select ".decision", count: 1
+    assert_select "a.hunch-older", count: 0
+  end
+
+  test "activity says so when Metis hasn't done anything yet" do
+    get activity_hunches_path
+    assert_select ".sharing-empty-title", text: "Nothing yet"
+  end
+
   test "useful records the outcome without starting a chat" do
     item = hunch
     assert_no_difference -> { @user.conversations.count } do

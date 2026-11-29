@@ -1,5 +1,13 @@
 zh-CN:
   hunches:
+    activity:
+      title: "Metis 做了什么"
+      older: "更早"
+      last_30: "最近 30 天：%{counts}"
+      see_run: "查看运行"
+      empty:
+        title: "暂无记录"
+        desc: "Metis 主动为你准备、提议或完成的事都会显示在这里，附带原因和你的处理结果。"
     index:
       title: "预感"
       history: "历史"
@@ -52,6 +60,7 @@ zh-CN:
       new: "新方向"
       empty: "点击 + 添加 Metis 要关注的方向。"
       history: "历史"
+      activity: "动态"
     prompt:
       focus: "这次只关注方向 #%{id}「%{title}」。"
       due: "这次只关注记忆 #%{id}（%{due} 到期）：「%{content}」。准备好我需要的，并用 memory_id %{id} 记录这个预感。"
