@@ -82,8 +82,10 @@ stream (`Hunch.broadcast_badge`, also after `expire_stale!`), and a new hunch
 is prepended to an open Ready or direction list (`[user, team, :hunches]`).
 
 The home page (`/`) shows the top three ready hunches under the composer,
-highest impact then newest (`Hunch.best_first`), as compact cards with the
-same actions and a link to the tab. It isn't live; it's read on each visit,
+highest impact then newest (`Hunch.best_first`), as compact cards with
+Continue in chat and Dismiss. Useful stays on the full card, where the work
+can be read: a card's title opens it on the tab (`/hunches?highlight=<id>`),
+expanded and highlighted. It isn't live; it's read on each visit,
 and continuing a hunch hides the list.
 
 `status` is the outcome: `ready`, then `used` (Useful, or the first message

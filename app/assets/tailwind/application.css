@@ -3190,6 +3190,9 @@ a.sharing-card-preview { color:inherit; text-decoration:none; }
 .home-hunches-head a:hover { color:var(--ink); }
 .hunch-compact { padding:11px 14px; gap:4px; }
 .hunch-compact .hunch-title { font-size:14px; }
+.hunch-compact .hunch-title a { color:inherit; text-decoration:none; }
+.hunch-compact .hunch-title a:hover { text-decoration:underline; text-underline-offset:2px; }
+.hunch.is-highlighted { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 
 /* The Hunches tab's sidebar: directions as the contextual list. */
 .hnav { display:flex; flex-direction:column; gap:2px; overflow-y:auto; padding:6px 4px; min-height:0; flex:1; }

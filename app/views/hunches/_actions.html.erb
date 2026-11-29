@@ -1,6 +1,6 @@
 <footer class="hunch-actions">
   <%= link_to t("hunches.hunch.continue"), root_path(hunch: hunch.id), class: "btn btn-primary btn-sm", data: { turbo_frame: "_top" } %>
-  <%= button_to t("hunches.hunch.useful"), useful_hunch_path(hunch), method: :patch, class: "btn btn-ghost btn-sm" %>
+  <%= button_to t("hunches.hunch.useful"), useful_hunch_path(hunch), method: :patch, class: "btn btn-ghost btn-sm" if local_assigns.fetch(:useful, true) %>
   <button type="button" class="btn btn-ghost btn-sm" data-action="hunch#dismiss"><%= t("hunches.hunch.dismiss") %></button>
 </footer>
 <%= form_with url: dismiss_hunch_path(hunch), method: :patch, class: "hunch-dismiss" do %>

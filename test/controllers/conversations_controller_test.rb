@@ -48,6 +48,10 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_equal [ "High", "New medium", "Old medium" ], css_select(".home-hunches .hunch-title").map { it.text.strip }
     assert_select ".home-hunches a[href=?][data-turbo-frame=_top]", hunches_path
+    top = Hunch.find_by!(title: "High")
+    assert_select ".home-hunches .hunch-title a[href=?]", hunches_path(highlight: top.id)
+    assert_select ".home-hunches .hunch-actions", count: 3
+    assert_select ".home-hunches .hunch-actions form[action=?]", useful_hunch_path(top), count: 0
   end
 
   test "the home page keeps the tagline when nothing is ready, and hides hunches while continuing one" do

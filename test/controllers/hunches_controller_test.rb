@@ -25,6 +25,15 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hunch .hunch-title", text: "Old", count: 0
   end
 
+  test "a hunch linked from the home page opens highlighted and expanded" do
+    target = hunch
+    other = hunch(title: "Other")
+    get hunches_path(highlight: target.id)
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(target)}.is-highlighted.is-expanded[data-hunch-clip-focus-value=true]"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(other)}.is-highlighted", count: 0
+  end
+
   test "useful records the outcome without starting a chat" do
     item = hunch
     assert_no_difference -> { @user.conversations.count } do
