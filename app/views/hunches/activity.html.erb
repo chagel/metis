@@ -1,0 +1,44 @@
+<% content_for :title, t(".title") %>
+
+<main class="sharing hunches">
+  <header class="sharing-head">
+    <h1><%= t(".title") %></h1>
+    <% if @outcomes.any? %>
+      <p class="hunches-sub">
+        <%= t(".last_30", counts: @outcomes.map { |outcome, count| t("decisions.outcomes.#{outcome}_count", count: count) }.to_sentence) %>
+      </p>
+    <% end %>
+  </header>
+
+  <div class="sharing-body">
+    <div class="hunch-list">
+      <% @decisions.each do |decision| %>
+        <article class="hunch decision" id="<%= dom_id(decision) %>">
+          <header class="hunch-head">
+            <h2 class="hunch-title"><%= decision.summary %></h2>
+            <span class="badge <%= "badge-strong" if decision.proposed? && !decision.outcome %>">
+              <%= decision.outcome ? t("decisions.outcomes.#{decision.outcome}") : t("decisions.open.#{decision.status}") %>
+            </span>
+          </header>
+          <p class="hunch-meta routine-meta">
+            <span><%= t("decisions.kinds.#{decision.kind}") %></span>
+            <span><%= t("decisions.levels.#{decision.level}") %></span>
+            <span><%= t("hunches.hunch.age", time: time_ago_in_words(decision.decided_at)) %></span>
+            <% if decision.conversation %>
+              <span><%= link_to t(".see_run"), conversation_path(decision.conversation), class: "hunch-source", data: { turbo_frame: "_top" } %></span>
+            <% end %>
+          </p>
+          <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
+          <%= render "hunches/sources", evidence: decision.evidence %>
+        </article>
+      <% end %>
+      <% if @pagy.next %>
+        <%= link_to t(".older"), activity_hunches_path(page: @pagy.next), class: "btn btn-ghost btn-sm hunch-older" %>
+      <% end %>
+      <div class="sharing-empty">
+        <p class="sharing-empty-title"><%= t(".empty.title") %></p>
+        <p class="sharing-empty-desc"><%= t(".empty.desc") %></p>
+      </div>
+    </div>
+  </div>
+</main>

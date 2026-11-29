@@ -32,6 +32,10 @@ class UserMemory < ApplicationRecord
   after_create { record_change(:created) }
   after_update { record_change(:updated) if saved_changes.keys.intersect?(SNAPSHOT) }
   before_destroy { record_change(:forgotten) }
+  before_destroy { @review_change_ids = memory_changes.by_review.ids if change_actor == :user }
+  after_update_commit -> { settle_review_writes(memory_changes.by_review.ids, :accepted_edited) },
+                      if: -> { change_actor == :user && saved_changes.keys.intersect?(SNAPSHOT) }
+  after_destroy_commit -> { settle_review_writes(@review_change_ids, :undone) }, if: -> { @review_change_ids }
 
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :newest_first, -> { order(created_at: :desc) }
@@ -69,6 +73,11 @@ class UserMemory < ApplicationRecord
   def snapshot_before_save = snapshot.merge(saved_changes.slice(*SNAPSHOT).transform_values(&:first))
 
   private
+
+  # The user editing or forgetting what the review wrote, inside its window, answers that decision.
+  def settle_review_writes(change_ids, outcome)
+    Decision.settle_all!(change_ids.map { MemoryChange.new(id: it) }, outcome, in_window: true)
+  end
 
   def record_change(action)
     MemoryChange.record!(self, action)

@@ -4,6 +4,7 @@
 class Hunch < ApplicationRecord
   MAX_PER_RUN = 3
   TTL = 14.days
+  OUTCOMES = { "used" => :accepted_unchanged, "dismissed" => :rejected }.freeze
 
   enum :impact,     { low: 0, medium: 1, high: 2 }, prefix: true
   enum :confidence, { low: 0, medium: 1, high: 2 }, prefix: true
@@ -20,7 +21,8 @@ class Hunch < ApplicationRecord
   validates :title, presence: true, length: { maximum: 160 }
   validates :body, presence: true
 
-  after_create_commit :show_live
+  after_create_commit :show_live, :log_decision
+  after_update_commit :settle_decision, if: :saved_change_to_status?
   after_commit -> { Hunch.broadcast_badge(user, team) }, if: -> { saved_change_to_id? || saved_change_to_status? }
 
   scope :for, ->(user, team) { where(user: user, team: team) }
@@ -29,10 +31,12 @@ class Hunch < ApplicationRecord
 
   # Run hourly (config/recurring.yml).
   def self.expire_stale!
-    stale = ready.where(created_at: ...TTL.ago)
-    owners = stale.distinct.pluck(:user_id, :team_id)
-    stale.update_all(status: statuses[:expired], outcome_at: Time.current, updated_at: Time.current)
-    owners.each { |user_id, team_id| broadcast_badge(User.find(user_id), Team.find(team_id)) }
+    now = Time.current
+    ids = ready.where(created_at: ...TTL.ago).ids
+    ready.where(id: ids).update_all(status: statuses[:expired], outcome_at: now, updated_at: now)
+    rows = expired.where(id: ids, outcome_at: now).pluck(:id, :user_id, :team_id)
+    Decision.settle_all!(rows.map { Hunch.new(id: it.first) }, :expired)
+    rows.map { it.drop(1) }.uniq.each { |user_id, team_id| broadcast_badge(User.find(user_id), Team.find(team_id)) }
   end
 
   BADGE_ID = "hunches_nav_badge"
@@ -89,6 +93,15 @@ class Hunch < ApplicationRecord
   end
 
   private
+
+  def log_decision
+    Decision.record!("hunch.prepare", subject: self, user: user, team: team, conversation: conversation,
+                     summary: title, rationale: why_now, evidence: evidence)
+  end
+
+  def settle_decision
+    (outcome = OUTCOMES[status]) && Decision.settle!(self, outcome)
+  end
 
   def show_live
     [ nil, direction ].uniq.each { broadcast_prepend_to([ user, team, :hunches ], target: Hunch.list_target(it)) }

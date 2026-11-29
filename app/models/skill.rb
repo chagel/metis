@@ -34,6 +34,8 @@ class Skill < ApplicationRecord
   validate :slug_not_in_repo_tree
 
   before_save { self.proposed_by = nil if enabled? }
+  after_update_commit -> { Decision.settle!(self, :accepted_unchanged) }, if: -> { saved_change_to_proposed_by_id? && proposed_by_id.nil? }
+  after_destroy_commit -> { Decision.settle!(self, :rejected) }, if: :proposal?
 
   scope :enabled, -> { where(enabled: true) }
   scope :visible_to, ->(user) { where(proposed_by_id: [ nil, user.id ]) }

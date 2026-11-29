@@ -83,7 +83,10 @@ Rails.application.routes.draw do
       patch :useful
       patch :dismiss
     end
-    collection { post :read_my_mind }
+    collection do
+      post :read_my_mind
+      get :activity
+    end
   end
 
   get "/settings", to: redirect("/settings/profile")

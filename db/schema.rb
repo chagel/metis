@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -117,6 +117,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
     t.index ["team_id"], name: "index_conversations_on_team_id"
     t.index ["title"], name: "index_conversations_on_title_trigram", opclass: :gin_trgm_ops, using: :gin
     t.index ["user_id"], name: "index_conversations_on_user_id"
+  end
+
+  create_table "decisions", force: :cascade do |t|
+    t.bigint "conversation_id"
+    t.datetime "created_at", null: false
+    t.datetime "decided_at", null: false
+    t.jsonb "evidence", default: [], null: false
+    t.string "kind", null: false
+    t.integer "level", null: false
+    t.integer "outcome"
+    t.datetime "outcome_at"
+    t.text "rationale"
+    t.integer "status", null: false
+    t.string "subject_gid", null: false
+    t.text "summary", null: false
+    t.bigint "team_id", null: false
+    t.datetime "undo_until"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["conversation_id"], name: "index_decisions_on_conversation_id"
+    t.index ["subject_gid"], name: "index_decisions_on_subject_gid"
+    t.index ["team_id", "user_id", "decided_at"], name: "index_decisions_on_team_id_and_user_id_and_decided_at"
+    t.index ["team_id"], name: "index_decisions_on_team_id"
+    t.index ["undo_until"], name: "index_decisions_on_undo_until", where: "(outcome IS NULL)"
+    t.index ["user_id"], name: "index_decisions_on_user_id"
   end
 
   create_table "directions", force: :cascade do |t|
@@ -497,6 +522,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
   add_foreign_key "conversations", "routines"
   add_foreign_key "conversations", "teams"
   add_foreign_key "conversations", "users"
+  add_foreign_key "decisions", "conversations", on_delete: :nullify
+  add_foreign_key "decisions", "teams", on_delete: :cascade
+  add_foreign_key "decisions", "users", on_delete: :cascade
   add_foreign_key "directions", "teams", on_delete: :cascade
   add_foreign_key "directions", "users", on_delete: :cascade
   add_foreign_key "hunches", "conversations", on_delete: :nullify

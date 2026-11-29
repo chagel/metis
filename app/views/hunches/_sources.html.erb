@@ -1,0 +1,7 @@
+<% if evidence.any? %>
+  <ul class="hunch-sources">
+    <% evidence.each do |source| %>
+      <li><%= link_to source["title"].presence || source["url"], source["url"], target: "_blank", rel: "noopener noreferrer" %></li>
+    <% end %>
+  </ul>
+<% end %>

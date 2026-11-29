@@ -31,6 +31,12 @@ production:
   prepare_due_commitments:
     class: PrepareDueCommitmentsJob
     schedule: every hour at minute 5
+  settle_decisions:
+    command: "Decision.settle_due!"
+    schedule: every hour at minute 35
+  prune_decisions:
+    command: "Decision.prune!"
+    schedule: at 4:47am every day
   prune_memory_changes:
     command: "MemoryChange.prune!"
     schedule: at 4:41am every day

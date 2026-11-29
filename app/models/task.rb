@@ -2,10 +2,14 @@
 # user's own machine instead of as a cloud turn: the engine dispatches it, a
 # local agent claims it off the pull API, and reports a result.
 class Task < ApplicationRecord
+  GATE_OUTCOMES = { "completed" => :accepted_unchanged, "running" => :accepted_edited, "rejected" => :rejected }.freeze
+
   belongs_to :workflow_run
   belongs_to :assistant_message, class_name: "Message", optional: true
   belongs_to :approved_by, class_name: "User", optional: true
   belongs_to :claimed_by_user, class_name: "User", optional: true
+
+  after_update_commit :log_gate, if: :saved_change_to_status?
 
   enum :status, { pending: 0, running: 1, awaiting_approval: 2,
                   completed: 3, rejected: 4, failed: 5, skipped: 6 }, default: :pending
@@ -179,6 +183,18 @@ class Task < ApplicationRecord
     when "completed" then :done
     when "skipped" then :skipped
     else :pending
+    end
+  end
+
+  # A gate is the run proposing its step's work; approve, request changes or reject settles it.
+  def log_gate
+    if awaiting_approval?
+      run = workflow_run
+      Decision.record!("workflow.gate", subject: self, user: run.conversation.user, team: run.team, status: :proposed,
+                       conversation: run.conversation,
+                       summary: Decision.summary_for(run.conversation.user) { I18n.t("decisions.summary.gate", step: display_name, run: run.conversation.display_title) })
+    elsif status_before_last_save == "awaiting_approval" && (outcome = GATE_OUTCOMES[status])
+      Decision.settle!(self, outcome)
     end
   end
 end

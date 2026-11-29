@@ -3138,6 +3138,7 @@ a.sharing-card-preview { color:inherit; text-decoration:none; }
 /* Hunches: finished work Metis prepared ahead of the user. */
 .hunch-cards { display:contents; }
 .hunch-list:has(.hunch) .sharing-empty { display:none; }
+.hunch-older { align-self:center; }
 .hunch-stats { margin:0 0 4px; font-size:12.5px; color:var(--ink-2); }
 .hunches-sub { font-size:12.5px; color:var(--ink-3); margin:0; }
 .hunches-sub a { color:inherit; }

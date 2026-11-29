@@ -16,6 +16,8 @@ class MemoryChange < ApplicationRecord
   serialize :after, coder: JSON
   encrypts :before, :after, :reason
 
+  after_create_commit :log_decision, if: :by_review?
+
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :recent, -> { where(created_at: RETENTION.ago..).order(created_at: :desc, id: :desc) }
 
@@ -30,4 +32,11 @@ class MemoryChange < ApplicationRecord
   end
 
   def self.prune! = where(created_at: ...RETENTION.ago).delete_all
+
+  private
+
+  def log_decision
+    Decision.record!("memory.write", subject: self, user: user, team: team, conversation: conversation, rationale: reason,
+                     summary: Decision.summary_for(user) { I18n.t("decisions.summary.memory", action: I18n.t("settings.memories.change.actions.#{action}"), content: (after || before).to_h["content"]) })
+  end
 end

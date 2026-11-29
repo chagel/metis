@@ -329,6 +329,15 @@ badge and lists update live. The home page shows the top three ready
 hunches under the composer. Directions are managed on the
 Hunches tab. See [`docs/hunches.md`](docs/hunches.md).
 
+### Decisions
+
+P4's decision log: each time Metis prepares, proposes or does something on its
+own (a review memory write, a hunch, a skill proposal, a workflow gate) it
+records a `Decision` (team + user; kind from `DecisionKind`, level, why,
+evidence, `subject_gid`), settled later from what the user did: kept, edited,
+rejected, undone or expired. Shown on the Hunches tab's **Activity** view. See
+[`docs/decisions.md`](docs/decisions.md).
+
 ## Conventions
 
 - **Tenancy is `Team`-only.** Every ownable resource (`Conversation`,
@@ -346,7 +355,7 @@ Hunches tab. See [`docs/hunches.md`](docs/hunches.md).
   `Routine#trigger_source`, `Routine#visibility`, `UserMemory#kind`,
   `UserMemory#source`, `UserMemory#confidence`, `Direction#status`,
   `Hunch#impact`, `Hunch#confidence`, `Hunch#status`, `MemoryChange#action`,
-  `MemoryChange#actor`.
+  `MemoryChange#actor`, `Decision#level`, `Decision#status`, `Decision#outcome`.
 - User-facing copy lives in `config/locales/*.en.yml` (split by surface:
   `views_*`, `flash`, `mailers`, `models`, …), reached via `t(...)` / `I18n.t`
   — not inline strings. English is the baseline.
