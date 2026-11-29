@@ -638,6 +638,40 @@ def self.record!(memory, action)           # actor from memory.change_actor, els
 def self.prune!                            # daily (config/recurring.yml)
 ```
 
+## Decision
+
+What Metis proposed or did for a user, why, and how it turned out (P4's
+decision log, `docs/decisions.md`). Owned by its team; points at its subject.
+
+```ruby
+RETENTION = 90.days
+enum :level,   { prepare: 0, propose: 1, act_with_undo: 2, act_silently: 3 }  # DecisionKind::LEVELS
+enum :status,  { proposed: 0, done: 1 }
+enum :outcome, { accepted_unchanged: 0, accepted_edited: 1, rejected: 2, undone: 3, expired: 4 }, prefix: true
+belongs_to :team
+belongs_to :user
+belongs_to :conversation, optional: true   # the run that decided it; FK nullify
+encrypts :summary, :rationale
+# kind (DecisionKind key: memory.write / hunch.prepare / skill.publish / workflow.gate),
+# evidence (jsonb [{ title, url }]), subject_gid (GlobalID, not a polymorphic owner),
+# decided_at, undo_until (end of an act-with-undo window), outcome_at
+scope :for, :newest_first, :open, :settled, :about   # about(subject) by GlobalID
+def self.record!(kind, subject:, user:, team:, summary:, status: :done, ...)  # never raises
+def self.summary_for(user, &)          # the user's language, not the job's
+def self.settle!(subject, outcome)     # the latest open decision about it; never raises
+def self.settle_all!(subjects, outcome, in_window: false)
+def self.settle_due!                   # hourly: open past undo_until → kept
+def self.prune!                        # daily: settled, older than RETENTION
+def self.outcome_counts(decisions)
+```
+
+`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window)`,
+`ALL` keyed by kind, `fetch(key)`. Hooks: `MemoryChange` (by review) and
+`Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
+on approve / request changes / reject; `Agent::SkillManager.propose` logs and
+`Skill` settles on enable or delete; `UserMemory` settles review writes on a
+user edit or forget inside the window.
+
 ## Direction
 
 Something a user asked Metis to follow; explored by the foresight run.

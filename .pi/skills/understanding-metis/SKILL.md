@@ -312,6 +312,19 @@ hunches (`Hunch.best_first`) as compact cards with Continue in chat and
 Dismiss; a card's title opens the full card on `/hunches?highlight=<id>`,
 where Useful lives.
 
+## Decisions
+
+P4's decision log (the decision ladder, slice 1: records only). Each time
+Metis prepares, proposes or does something on its own it records a
+`Decision` (team + user): a review memory write (`memory.write`, act with
+undo, 1-day window), a hunch (`hunch.prepare`), a skill proposal
+(`skill.publish`) or a workflow gate (`workflow.gate`, propose). Kinds live in
+code (`DecisionKind`: starting level and window). A decision settles into an
+outcome from what the user did: kept, edited, rejected, undone or expired. A
+user edit or forget of a review write inside its window settles it at once;
+`Decision.settle_due!` (hourly) marks the rest kept. Shown on the Hunches
+tab's **Activity** view (`/hunches/activity`).
+
 ## Credentials & connectors
 
 Two distinct surfaces, separately governed:
@@ -388,7 +401,8 @@ credentials are deployment-level ENV — never per-user.
   `Routine#visibility`, `UserMemory#kind`, `UserMemory#source`,
   `UserMemory#confidence`, `Direction#status`, `Hunch#impact`,
   `Hunch#confidence`, `Hunch#status`, `MemoryChange#action`,
-  `MemoryChange#actor`.
+  `MemoryChange#actor`, `Decision#level`, `Decision#status`,
+  `Decision#outcome`.
 - `Message#content` and `Message#reasoning` use Active Record
   encryption — credentials must be present in every environment that
   touches the model (including tests).
