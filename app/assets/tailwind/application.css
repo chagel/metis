@@ -1350,7 +1350,8 @@ img.avatar { background:none; object-fit:cover; }
 .send.stop:hover { opacity:1; color:var(--danger); border-color:var(--danger-line); }
 
 /* ───────────── empty / welcome state ───────────── */
-.welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center; }
+.welcome { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:32px; text-align:center; }
+.chat-new .composer-wrap { flex-shrink:0; }
 .welcome-mark {
   width:52px; height:52px; border-radius:16px;
   background:linear-gradient(145deg,var(--accent-2),var(--accent));

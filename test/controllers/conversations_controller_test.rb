@@ -47,7 +47,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     get root_path
     assert_equal [ "High", "New medium", "Old medium" ], css_select(".home-hunches .hunch-title").map { it.text.strip }
-    assert_select ".home-hunches a[href=?]", hunches_path
+    assert_select ".home-hunches a[href=?][data-turbo-frame=_top]", hunches_path
   end
 
   test "the home page keeps the tagline when nothing is ready, and hides hunches while continuing one" do
