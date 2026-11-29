@@ -532,7 +532,7 @@ the latest user message has no sender. Attended turns are unrestricted.
 ```ruby
 UNATTENDED_OPS   # always allowed: get_workflow get_project list_skills list_routines
                  # note_memory_applied note_memory_correction memory_report
-# A PurposeRoutine's WRITE_OPS (MemoryReview: remember/update_memory/forget_memory;
+# A PurposeRoutine's WRITE_OPS (MemoryReview: remember/update_memory/forget_memory/propose_skill;
 # Foresight: update_direction/record_hunch) are allowed only in that routine's runs
 GRANTABLE_OPS    # start_workflow — via grants["actions"]
 def connector_allowed?(connector)  # OAuth-provider connectors → provider grant
@@ -559,7 +559,11 @@ conversation's own user and team (not admin-gated), never raising — a
 failure is `{ ok: false }`. `Agent::MemoryReport.new(user, team, since:)`
 summarizes what happened since a point (default 7 days): memories changed,
 replies that applied them and how the user reacted (corrected, cancelled,
-forked, or accepted), and deletions; `#activity?` gates the nightly run.
+forked, or accepted), deletions, workflow gate decisions, hunch outcomes,
+corrections and chat titles over 30 days (`HISTORY`), and
+`can_propose_skills`; `#activity?` (any of those, or 3 new chats) gates the
+nightly run. Memory writes go through `UserMemory#changed_by`, so each lands
+as a `MemoryChange` with its actor and reason.
 `MemoryReview` owns the per-user "Memory review" routine (`PURPOSE`,
 `CRON = "0 3 * * *"`, `ensure_for(user, team)`, `activity?(routine)`), an
 ordinary personal routine whose prompt reads `metis_memory_report` and tidies.
@@ -577,7 +581,11 @@ a hunch without an http(s) source, below medium impact, or past
 routine is the foresight one; `list_directions` is in `UNATTENDED_OPS`.
 `HunchesController` (`index`, `use`, `dismiss`, `read_my_mind`) and
 `DirectionsController` (create / toggle / destroy, all back to the Hunches
-tab) are the web side.
+tab) are the web side; `ConversationsController#index` renders the top three
+ready hunches on the home page. `PrepareDueCommitmentsJob` (hourly) fires
+Foresight once per due date for a goal or commitment due today or tomorrow,
+from 08:00 in the routine's zone, unless a ready hunch already covers it, and
+stamps `prepared_for_due_on`.
 
 ## Skills — `Agent::SkillManager` / `SkillImporter` / `RepoSkills` / `SkillMarketplace`
 
@@ -589,7 +597,9 @@ read-only) and team rows (which may be disabled). `SkillImporter`
 pulls a skill directory from GitHub's Contents API (the importer's own
 OAuth bearer when present) into a team `Skill` row — async via
 `ImportSkillJob`. `RepoSkills` is the read-only listing of the repo's
-`.pi/skills/` tree (the Built-in tab); `SkillMarketplace` is a
+`.pi/skills/` tree (the Built-in tab). `SkillManager.propose` (the memory
+review's `propose_skill`) creates a disabled skill visible only to its user
+(`proposed_by`); enabling it publishes it to the team. `SkillMarketplace` is a
 hard-coded curated list of Anthropic-skills-repo entries the import
 path consumes.
 

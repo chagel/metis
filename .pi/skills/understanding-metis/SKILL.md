@@ -1,7 +1,7 @@
 ---
 name: understanding-metis
 description: Architectural knowledge of the Metis codebase (chagel/metis) — a Rails 8.1 chat UI in front of the pi agent harness. Use ONLY when working on the Metis repository.
-version: 12
+version: 13
 ---
 
 # Metis Architecture
@@ -277,9 +277,16 @@ workflow run), and `Agent::Identity` shows it every turn. Replies record
 which memories shaped them (`Message#applied_memory_ids`) and whether the
 user corrected them (`corrected_at`, `correction_note`); deletions on the
 memory page are kept as `Membership#memory_deletions` (kinds only, 30 days).
-A nightly per-user "Memory review" routine (`MemoryReview`, created with the
-first memory) reads `Agent::MemoryReport` via `metis_memory_report` and
-tidies the memories, skipping quiet nights. Managed at `/settings/memory`.
+Goal and commitment memories may carry a due date (`due_on`). Every create,
+update or forget is a `MemoryChange` (encrypted before/after snapshots,
+actor review / chat / user / system, reason; kept 90 days), shown per memory
+on the page. A nightly per-user "Memory review" routine (`MemoryReview`,
+created with the first memory) reads `Agent::MemoryReport` via
+`metis_memory_report` (memory changes and outcomes, gate decisions, hunch
+outcomes, 30 days of corrections and chat titles) and tidies the memories,
+skipping quiet nights. It may propose one disabled skill a night
+(`metis_propose_skill`), visible only to that user until they enable it
+(`Skill#proposed_by`). Managed at `/settings/memory`.
 
 ## Hunches
 
@@ -296,7 +303,14 @@ reads them plus goal and commitment memories, updates each direction's view
 unattended. `/hunches` shows ready hunches with Continue in chat (a new chat with
 the hunch attached to the composer; used once a message is sent), Useful
 (used, no chat), Dismiss, and **Read my mind** (fire foresight now);
-a hunch left 14 days expires. Outcomes are the measure.
+a hunch left 14 days expires. Outcomes are the measure. A goal or
+commitment due today or tomorrow fires Foresight once for that date
+(`PrepareDueCommitmentsJob`, hourly from 08:00 in the routine's zone; a due
+date creates the routine if missing). The Hunches badge and lists update
+live over Turbo Streams. The home page (`/`) shows the top three ready
+hunches (`Hunch.best_first`) as compact cards with Continue in chat and
+Dismiss; a card's title opens the full card on `/hunches?highlight=<id>`,
+where Useful lives.
 
 ## Credentials & connectors
 
@@ -373,7 +387,8 @@ credentials are deployment-level ENV — never per-user.
   `Task#gate`, `WebhookEvent#provider`, `Routine#trigger_source`,
   `Routine#visibility`, `UserMemory#kind`, `UserMemory#source`,
   `UserMemory#confidence`, `Direction#status`, `Hunch#impact`,
-  `Hunch#confidence`, `Hunch#status`.
+  `Hunch#confidence`, `Hunch#status`, `MemoryChange#action`,
+  `MemoryChange#actor`.
 - `Message#content` and `Message#reasoning` use Active Record
   encryption — credentials must be present in every environment that
   touches the model (including tests).
@@ -389,7 +404,7 @@ credentials are deployment-level ENV — never per-user.
 
 ## Critical dependency
 
-`Gemfile` pulls `pi-agent-rb` from rubygems (currently 0.2.0). This
+`Gemfile` pulls `pi-agent-rb` from rubygems (currently 1.2.4). This
 gem drives `pi --mode rpc` and is the only way Metis talks to pi. No
 sibling checkout required. Since 0.2.0 a turn ends at pi's
 `agent_settled` event — `agent_end` is not terminal (pi may continue
