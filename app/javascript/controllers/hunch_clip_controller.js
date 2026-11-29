@@ -16,6 +16,13 @@ export default class extends Controller {
     }
   }
 
+  // The clipped preview opens on click, but not over a link or a text selection.
+  expand(event) {
+    if (this.element.classList.contains("is-expanded") || !this.workTarget.classList.contains("is-clipped")) return;
+    if (event.target.closest("a") || window.getSelection().toString()) return;
+    this.toggle();
+  }
+
   toggle() {
     const open = this.element.classList.toggle("is-expanded");
     this.toggleTarget.textContent = open ? this.toggleTarget.dataset.less : this.toggleTarget.dataset.more;

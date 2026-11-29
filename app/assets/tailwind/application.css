@@ -3164,6 +3164,7 @@ a.sharing-card-preview { color:inherit; text-decoration:none; }
 .hunch-work { max-height:8.5em; overflow:hidden; margin-top:2px; }
 .hunch-work.is-clipped { mask-image:linear-gradient(to bottom, #000 55%, transparent); }
 .hunch.is-expanded .hunch-work { max-height:none; mask-image:none; }
+.hunch:not(.is-expanded) .hunch-work.is-clipped { cursor:pointer; }
 .hunch-body { font-size:13.5px; line-height:1.55; border-left:2px solid var(--line-2); padding-left:12px; }
 .hunch-body > :first-child { margin-top:0; }
 .hunch-more-toggle {
