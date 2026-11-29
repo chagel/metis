@@ -6,6 +6,7 @@
     <button type="button" class="memory-text" title="<%= memory.content %>" data-action="memory-row#edit"><%= memory.content %></button>
     <span class="memory-meta">
       <%= t("settings.memories.memory.kinds.#{memory.kind}") %> ·
+      <% if memory.due_on %><span class="memory-due"><%= t("settings.memories.memory.due", date: l(memory.due_on, format: :short)) %></span> ·<% end %>
       <%= t("settings.memories.memory.provenance.#{memory.source}", confidence: t("settings.memories.memory.confidence.#{memory.confidence}")) %>
       <% if memory.last_applied_at %>
         · <%= t("settings.memories.memory.applied", time: time_ago_in_words(memory.last_applied_at)) %>
@@ -53,6 +54,9 @@
   <%= form_with model: memory, url: memory_path(memory), method: :patch, class: "memory-edit",
         html: { hidden: true }, data: { memory_row_target: "form", action: "keydown->memory-row#key" } do |f| %>
     <%= f.text_area :content, rows: 2, maxlength: UserMemory::MAX_CONTENT, class: "memory-content", data: { memory_row_target: "input" } %>
+    <% if memory.dated? %>
+      <label class="memory-due-field"><%= t("settings.memories.memory.due_label") %> <%= f.date_field :due_on %></label>
+    <% end %>
     <div class="memory-edit-bar">
       <span class="memory-hint"><%= t("settings.memories.memory.edit_hint") %></span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="memory-row#cancel"><%= t("settings.memories.memory.cancel") %></button>

@@ -143,4 +143,16 @@ class Settings::MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".memory-changes summary", text: /Recently forgotten \(1\)/
     assert_select ".memory-changes .memory-change", text: /Forgot.*You.*prefers short answers/m
   end
+
+  test "a commitment shows its due date and the user can change it" do
+    m = memory(content: "send the deck", kind: :commitment, due_on: Date.new(2026, 12, 4))
+    get memories_path
+    assert_select ".memory-row .memory-due", text: "due Dec 04"
+    assert_select ".memory-edit input[type=date][name='user_memory[due_on]'][value='2026-12-04']"
+    assert_select "#user_memory_#{memory(content: "short answers").id} input[type=date]", count: 0, message: "only dated kinds get the field"
+
+    patch memory_path(m), params: { user_memory: { content: "send the deck", due_on: "2026-12-11" } }
+    assert_equal Date.new(2026, 12, 11), m.reload.due_on
+    assert MemoryChange.for(@user, @team).by_user.updated.exists?
+  end
 end

@@ -1587,6 +1587,9 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .memory-icon:hover, .memory-icon[aria-expanded="true"] { background:var(--line); color:var(--ink); }
 .memory-icon-danger:hover { color:var(--danger); }
 .memory-icon svg { width:15px; height:15px; }
+.memory-due { color:var(--gold); }
+.memory-due-field { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-2); }
+.memory-due-field input { font:inherit; padding:4px 8px; border:1px solid var(--line-2); border-radius:8px; background:var(--card); color:var(--ink); }
 .memory-edit { padding:10px 12px 10px 14px; display:flex; flex-direction:column; gap:8px; margin:0; background:var(--bg); }
 .memory-content {
   width:100%; resize:vertical; font-family:var(--fb); font-size:13.5px; color:var(--ink);
@@ -3132,6 +3135,8 @@ a.sharing-card-preview { color:inherit; text-decoration:none; }
 }
 .sharing-stop:hover { background:var(--danger-soft); }
 /* Hunches: finished work Metis prepared ahead of the user. */
+.hunch-cards { display:contents; }
+.hunch-list:has(.hunch) .sharing-empty { display:none; }
 .hunch-stats { margin:0 0 4px; font-size:12.5px; color:var(--ink-2); }
 .hunches-sub { font-size:12.5px; color:var(--ink-3); margin:0; }
 .hunches-sub a { color:inherit; }

@@ -15,8 +15,8 @@
     <p class="memory-change-text"><%= after["content"] %></p>
   <% end %>
   <% if change.updated? %>
-    <% %w[kind confidence].reject { before[it] == after[it] }.each do |field| %>
-      <p class="memory-change-field"><%= t(".fields.#{field}", from: before[field], to: after[field]) %></p>
+    <% %w[kind confidence due_on].reject { before[it] == after[it] }.each do |field| %>
+      <p class="memory-change-field"><%= t(".fields.#{field}", from: before[field].presence || "—", to: after[field].presence || "—") %></p>
     <% end %>
   <% end %>
   <% if change.reason.present? %>

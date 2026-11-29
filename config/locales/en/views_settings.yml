@@ -256,6 +256,7 @@ en:
         fields:
           kind: "Type: %{from} → %{to}"
           confidence: "Confidence: %{from} → %{to}"
+          due_on: "Due: %{from} → %{to}"
       memory:
         kinds:
           preference: "Preference"
@@ -273,6 +274,8 @@ en:
           high: "high"
         source: "Source chat"
         applied: "used %{time} ago"
+        due: "due %{date}"
+        due_label: "Due"
         history: "Show changes"
         revisions:
           one: "1 change"

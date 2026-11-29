@@ -42,4 +42,21 @@ class HunchTest < ActiveSupport::TestCase
     assert_match "Soon", prompt
     assert_match "[Src](https://example.com)", prompt
   end
+
+  test "the Hunches badge updates live as hunches arrive and are decided" do
+    stream = [ @user, @team, :sidebar ]
+    item = nil
+    assert_turbo_stream_broadcasts(stream, count: 1) { item = hunch }
+    assert_turbo_stream_broadcasts(stream, count: 1) { item.use! }
+    hunch(created_at: 20.days.ago)
+    assert_turbo_stream_broadcasts(stream, count: 1) { Hunch.expire_stale! }
+  end
+
+  test "a new hunch lands on an open Ready list and on its direction" do
+    direction = Direction.create!(user: @user, team: @team, title: "Renewals")
+    streams = capture_turbo_stream_broadcasts([ @user, @team, :hunches ]) { hunch(direction: direction) }
+
+    assert_equal [ "hunches_ready", "direction_#{direction.id}_hunches" ], streams.map { it["target"] }
+    assert streams.all? { it["action"] == "prepend" }
+  end
 end

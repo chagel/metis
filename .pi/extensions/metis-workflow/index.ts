@@ -159,6 +159,10 @@ const literals = (values: string[], options?: object) => Type.Union(values.map((
 const memoryKind = (options?: object) => literals(["preference", "correction", "fact", "goal", "commitment", "experience"], options);
 const memorySource = (options?: object) => literals(["stated", "inferred"], options);
 const memoryConfidence = (options?: object) => literals(["low", "medium", "high"], options);
+const memoryDue = () =>
+  Type.Optional(Type.String({ description: "For a commitment or goal: the date it's due, YYYY-MM-DD. \"\" clears it." }));
+const memorySummary = (r: { kind: string; source: string; confidence: string; due?: string }) =>
+  `(${r.kind}, ${r.source}/${r.confidence}${r.due ? `, due ${r.due}` : ""})`;
 
 const StepSchema = Type.Object({
   name: Type.String({
@@ -682,6 +686,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
       "Don't record one-off task details, secrets, credentials, or sensitive personal data.",
       "Use source \"stated\" only for what the operator said outright; anything you concluded yourself is \"inferred\", usually at \"low\" confidence.",
       "Check the memories already listed in your context first; update an existing one instead of adding a near-duplicate.",
+      "When the operator gives or agrees to a date for a commitment or goal (\"I'll send the deck Friday\"), set `due` to that date, so Metis can prepare for it the day before.",
     ],
     parameters: Type.Object({
       content: Type.String({ description: "The memory, one short fact in plain words, without a subject: \"Co-founded Pipi Hosting\", not \"The operator co-founded…\"." }),
@@ -698,11 +703,12 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
           description: "How sure you are. Defaults to high for stated, low for inferred.",
         }),
       ),
+      due: memoryDue(),
       reason: Type.Optional(Type.String({ description: "Why, in one line. Shown to the operator in their memory history." })),
     }),
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-      return hostWrite(ctx, "remember", params, (r) => `Remembered as #${r.id} (${r.kind}, ${r.source}/${r.confidence}).`);
+      return hostWrite(ctx, "remember", params, (r) => `Remembered as #${r.id} ${memorySummary(r)}.`);
     },
   });
 
@@ -721,11 +727,12 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
       kind: Type.Optional(memoryKind()),
       source: Type.Optional(memorySource({ description: "Only with new content. Defaults to inferred." })),
       confidence: Type.Optional(memoryConfidence()),
+      due: memoryDue(),
       reason: Type.Optional(Type.String({ description: "Why, in one line. Shown to the operator in their memory history." })),
     }),
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-      return hostWrite(ctx, "update_memory", params, (r) => `Updated memory #${r.id} (${r.kind}, ${r.source}/${r.confidence}).`);
+      return hostWrite(ctx, "update_memory", params, (r) => `Updated memory #${r.id} ${memorySummary(r)}.`);
     },
   });
 

@@ -3,7 +3,8 @@
 class UserMemory < ApplicationRecord
   MAX_CONTENT = 500
   MAX_PER_USER = 100
-  SNAPSHOT = %w[content kind confidence source].freeze
+  SNAPSHOT = %w[content kind confidence source due_on].freeze
+  DATED_KINDS = %w[commitment goal].freeze
 
   # Who's changing this memory, and why, for its MemoryChange history (see
   # #changed_by). Every write is recorded; one with no actor counts as :system.
@@ -23,9 +24,11 @@ class UserMemory < ApplicationRecord
   normalizes :content, with: ->(content) { content.to_s.strip }
 
   validates :content, presence: true, length: { maximum: MAX_CONTENT }
+  validates :due_on, absence: true, unless: :dated?
   validate :under_cap, on: :create
 
   after_create_commit :ensure_review
+  after_save_commit :ensure_foresight, if: -> { due_on && saved_change_to_due_on? }
   after_create { record_change(:created) }
   after_update { record_change(:updated) if saved_changes.keys.intersect?(SNAPSHOT) }
   before_destroy { record_change(:forgotten) }
@@ -33,6 +36,7 @@ class UserMemory < ApplicationRecord
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :newest_first, -> { order(created_at: :desc) }
   scope :ordered, -> { order(:kind, confidence: :desc, created_at: :asc) }
+  scope :due_unprepared, -> { where(kind: DATED_KINDS).where.not(due_on: nil).where("prepared_for_due_on IS DISTINCT FROM due_on") }
 
   def self.available_in?(conversation)
     conversation.workflow_run.nil? && Membership.exists?(team_id: conversation.team_id, user_id: conversation.user_id)
@@ -50,12 +54,15 @@ class UserMemory < ApplicationRecord
   def forget_by_user! = changed_by(:user).destroy!
 
   # The user's own wording: as good as stated, and a signal for the review.
-  def edit_by_user(content)
+  def edit_by_user(attrs)
     changed_by(:user)
-    self.content = content
+    self.content = attrs[:content]
     assign_attributes(source: :stated, confidence: :high, edited_by_user_at: Time.current) if content_changed?
+    self.due_on = attrs[:due_on].presence if dated? && attrs.key?(:due_on)
     save
   end
+
+  def dated? = kind.in?(DATED_KINDS)
 
   def snapshot = SNAPSHOT.index_with { public_send(it) }
 
@@ -73,9 +80,17 @@ class UserMemory < ApplicationRecord
     errors.add(:base, :cap_reached, count: MAX_PER_USER)
   end
 
-  # The memory is already saved; a failed review setup must not report it lost.
+  # The memory is already saved; a failed routine setup must not report it lost.
   def ensure_review
     MemoryReview.ensure_for(user, team)
+  rescue ActiveRecord::ActiveRecordError => e
+    Rails.error.report(e, handled: true)
+  end
+
+  # A due date is something to prepare for, so Foresight must exist. A paused
+  # one stays paused; a deleted one comes back, as Memory review does.
+  def ensure_foresight
+    Foresight.ensure_for(user, team)
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
   end

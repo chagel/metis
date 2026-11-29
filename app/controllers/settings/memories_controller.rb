@@ -15,7 +15,7 @@ class Settings::MemoriesController < ApplicationController
   end
 
   def update
-    if @memory.edit_by_user(memory_params[:content])
+    if @memory.edit_by_user(memory_params)
       respond_with_row
     else
       redirect_to memories_path, alert: @memory.errors.full_messages.to_sentence
@@ -55,7 +55,7 @@ class Settings::MemoriesController < ApplicationController
   end
 
   def memory_params
-    params.require(:user_memory).permit(:content)
+    params.require(:user_memory).permit(:content, :due_on)
   end
 
   def respond_with_row
