@@ -35,6 +35,36 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".sidebar .convo .tt", text: "Existing"
   end
 
+  test "the home page shows the best ready hunches under the welcome" do
+    team = @user.personal_team
+    hunch = ->(title, impact = :medium, status: :ready) { Hunch.create!(user: @user, team: team, title:, body: "Body", impact:, status:) }
+    hunch.("Oldest medium", :medium)
+    hunch.("Old medium", :medium)
+    hunch.("High", :high)
+    hunch.("New medium", :medium)
+    hunch.("Used", status: :used)
+
+    sign_in @user
+    get root_path
+    assert_equal [ "High", "New medium", "Old medium" ], css_select(".home-hunches .hunch-title").map { it.text.strip }
+    assert_select ".home-hunches a[href=?][data-turbo-frame=_top]", hunches_path
+    top = Hunch.find_by!(title: "High")
+    assert_select ".home-hunches .hunch-title a[href=?]", hunches_path(highlight: top.id)
+    assert_select ".home-hunches .hunch-actions", count: 3
+    assert_select ".home-hunches .hunch-actions form[action=?]", useful_hunch_path(top), count: 0
+  end
+
+  test "the home page keeps the tagline when nothing is ready, and hides hunches while continuing one" do
+    sign_in @user
+    get root_path
+    assert_select ".home-hunches", count: 0
+    assert_select ".welcome-tagline"
+
+    item = Hunch.create!(user: @user, team: @user.personal_team, title: "Brief", body: "Body")
+    get root_path(hunch: item.id)
+    assert_select ".home-hunches", count: 0
+  end
+
   test "sidebar frame refresh uses the current filters and team" do
     routine = @user.personal_team.routines.create!(user: @user, name: "Scheduled", prompt: "Run", cron: "0 9 * * *")
     @user.conversations.create!(title: "Routine fire", routine: routine)

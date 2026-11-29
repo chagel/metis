@@ -9,7 +9,16 @@
       </svg>
     </div>
     <h1><%= t('.heading') %></h1>
-    <p><%= t('.tagline') %></p>
+    <p class="welcome-tagline"><%= t('.tagline') %></p>
+    <% if @home_hunches.present? %>
+      <section class="home-hunches" aria-labelledby="home-hunches-title">
+        <header class="home-hunches-head">
+          <h2 id="home-hunches-title"><%= t('.ready') %></h2>
+          <%= link_to t('.see_all'), hunches_path, data: { turbo_frame: "_top" } %>
+        </header>
+        <%= render partial: "hunches/compact", collection: @home_hunches, as: :hunch %>
+      </section>
+    <% end %>
   </div>
 
   <%= render "composer", conversation: nil, hunch: @hunch %>

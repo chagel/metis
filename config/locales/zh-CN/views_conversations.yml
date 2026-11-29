@@ -81,6 +81,8 @@
       title: "新对话"
       heading: "想聊点什么？"
       tagline: "Metis 是一个面向个人和团队的开源、可自托管的智能体平台。"
+      ready: "为你准备好的"
+      see_all: "查看全部"
     run:
       chat: "对话"
     search:

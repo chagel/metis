@@ -325,7 +325,8 @@ unattended only in that routine). The `/hunches` page shows them with Continue i
 Useful / Dismiss and a **Read my mind** button; outcomes (`used`, `dismissed`,
 `expired`) are the measure. A commitment or goal memory with a due date
 wakes Foresight the day before (`PrepareDueCommitmentsJob`), and the Hunches
-badge and lists update live. Directions are managed on the
+badge and lists update live. The home page shows the top three ready
+hunches under the composer. Directions are managed on the
 Hunches tab. See [`docs/hunches.md`](docs/hunches.md).
 
 ## Conventions

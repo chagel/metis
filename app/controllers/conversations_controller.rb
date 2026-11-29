@@ -5,6 +5,7 @@ class ConversationsController < ApplicationController
 
   SEARCH_PAGE_SIZE = 20
   SEARCH_MIN_LENGTH = 2
+  HOME_HUNCHES = 3
 
   before_action :set_conversation, only: %i[cancel archive unarchive star unstar update share unshare toggle_visibility]
   before_action :set_sidebar, only: %i[index show archived]
@@ -12,7 +13,7 @@ class ConversationsController < ApplicationController
   def index
     @hunch = ready_hunch(params[:hunch])
     respond_to do |format|
-      format.html
+      format.html { @home_hunches = home_hunches unless @hunch }
       # Gated on :page so Turbo Drive form redirects don't get the scroll stream.
       format.turbo_stream if params[:page].present?
     end
@@ -131,8 +132,12 @@ class ConversationsController < ApplicationController
   private
 
   def ready_hunch(id)
-    Hunch.for(current_user, current_team).ready.find_by(id: id) if id.present?
+    hunches.ready.find_by(id: id) if id.present?
   end
+
+  def home_hunches = hunches.ready.best_first.includes(:direction, :source_memory).limit(HOME_HUNCHES)
+
+  def hunches = Hunch.for(current_user, current_team)
 
   def searchable_conversations
     sidebar_kind_scope(search_scope(@sidebar_filter), @sidebar_kind)

@@ -81,6 +81,8 @@ en:
       title: "New chat"
       heading: "What's on your mind?"
       tagline: "Metis is an open-source, self-hostable agent platform for individuals and teams."
+      ready: "Ready for you"
+      see_all: "See all"
     run:
       chat: "Chat"
     search:
