@@ -64,4 +64,23 @@ class PrepareDueCommitmentsJobTest < ActiveJob::TestCase
   ensure
     config.unattended_daily_runs = original if config
   end
+
+  test "a first dated commitment creates Foresight, so it gets prepared" do
+    user = User.create!(email: "due2-#{SecureRandom.hex(4)}@example.com", password: "password123", timezone: "UTC")
+    team = user.personal_team
+    assert_nil Foresight.routine_for(user, team)
+
+    UserMemory.create!(user: user, team: team, content: "file taxes", kind: :commitment, due_on: Date.new(2026, 12, 4))
+    routine = Foresight.routine_for(user, team)
+    assert routine&.enabled?
+
+    run_at Time.utc(2026, 12, 3, 9)
+    assert_equal 1, routine.conversations.count
+  end
+
+  test "dating a memory doesn't resume a paused Foresight" do
+    @routine.update!(enabled: false)
+    UserMemory.create!(user: @user, team: @team, content: "renew passport", kind: :goal, due_on: Date.new(2026, 12, 20))
+    assert_not @routine.reload.enabled?
+  end
 end

@@ -28,6 +28,7 @@ class UserMemory < ApplicationRecord
   validate :under_cap, on: :create
 
   after_create_commit :ensure_review
+  after_save_commit :ensure_foresight, if: -> { due_on && saved_change_to_due_on? }
   after_create { record_change(:created) }
   after_update { record_change(:updated) if saved_changes.keys.intersect?(SNAPSHOT) }
   before_destroy { record_change(:forgotten) }
@@ -79,9 +80,17 @@ class UserMemory < ApplicationRecord
     errors.add(:base, :cap_reached, count: MAX_PER_USER)
   end
 
-  # The memory is already saved; a failed review setup must not report it lost.
+  # The memory is already saved; a failed routine setup must not report it lost.
   def ensure_review
     MemoryReview.ensure_for(user, team)
+  rescue ActiveRecord::ActiveRecordError => e
+    Rails.error.report(e, handled: true)
+  end
+
+  # A due date is something to prepare for, so Foresight must exist. A paused
+  # one stays paused; a deleted one comes back, as Memory review does.
+  def ensure_foresight
+    Foresight.ensure_for(user, team)
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
   end

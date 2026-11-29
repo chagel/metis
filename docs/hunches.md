@@ -46,7 +46,8 @@ Hunches page fires it immediately.
 `due`, or the date field on the memory page). `PrepareDueCommitmentsJob`
 (hourly) fires Foresight once for a memory due today or tomorrow in the
 Foresight routine's zone, from 8am, with a note focusing it on that memory, so its hunch
-cites it. `prepared_for_due_on` makes it once per due date: moving the date
+cites it. Saving a dated commitment or goal creates the Foresight routine if the user
+has none (a paused one stays paused). `prepared_for_due_on` makes it once per due date: moving the date
 makes it eligible again. It skips a paused or deleted routine (unmarked, so a
 resumed one can still prepare it), a memory that already has a ready hunch,
 and a spent `UnattendedBudget` (marked, not retried).
