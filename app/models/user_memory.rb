@@ -3,7 +3,8 @@
 class UserMemory < ApplicationRecord
   MAX_CONTENT = 500
   MAX_PER_USER = 100
-  SNAPSHOT = %w[content kind confidence source].freeze
+  SNAPSHOT = %w[content kind confidence source due_on].freeze
+  DATED_KINDS = %w[commitment goal].freeze
 
   # Who's changing this memory, and why, for its MemoryChange history (see
   # #changed_by). Every write is recorded; one with no actor counts as :system.
@@ -23,6 +24,7 @@ class UserMemory < ApplicationRecord
   normalizes :content, with: ->(content) { content.to_s.strip }
 
   validates :content, presence: true, length: { maximum: MAX_CONTENT }
+  validates :due_on, absence: true, unless: :dated?
   validate :under_cap, on: :create
 
   after_create_commit :ensure_review
@@ -33,6 +35,7 @@ class UserMemory < ApplicationRecord
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :newest_first, -> { order(created_at: :desc) }
   scope :ordered, -> { order(:kind, confidence: :desc, created_at: :asc) }
+  scope :due_unprepared, -> { where(kind: DATED_KINDS).where.not(due_on: nil).where("prepared_for_due_on IS DISTINCT FROM due_on") }
 
   def self.available_in?(conversation)
     conversation.workflow_run.nil? && Membership.exists?(team_id: conversation.team_id, user_id: conversation.user_id)
@@ -50,12 +53,15 @@ class UserMemory < ApplicationRecord
   def forget_by_user! = changed_by(:user).destroy!
 
   # The user's own wording: as good as stated, and a signal for the review.
-  def edit_by_user(content)
+  def edit_by_user(attrs)
     changed_by(:user)
-    self.content = content
+    self.content = attrs[:content]
     assign_attributes(source: :stated, confidence: :high, edited_by_user_at: Time.current) if content_changed?
+    self.due_on = attrs[:due_on].presence if dated? && attrs.key?(:due_on)
     save
   end
+
+  def dated? = kind.in?(DATED_KINDS)
 
   def snapshot = SNAPSHOT.index_with { public_send(it) }
 

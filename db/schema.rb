@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -396,14 +396,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_020000) do
     t.integer "confidence", default: 0, null: false
     t.text "content", null: false
     t.datetime "created_at", null: false
+    t.date "due_on"
     t.datetime "edited_by_user_at"
     t.integer "kind", null: false
     t.datetime "last_applied_at"
+    t.date "prepared_for_due_on"
     t.integer "source", default: 1, null: false
     t.bigint "source_conversation_id"
     t.bigint "team_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.index ["due_on"], name: "index_user_memories_on_due_on", where: "(due_on IS NOT NULL)"
     t.index ["source_conversation_id"], name: "index_user_memories_on_source_conversation_id"
     t.index ["team_id", "user_id", "kind"], name: "index_user_memories_on_team_id_and_user_id_and_kind"
     t.index ["user_id"], name: "index_user_memories_on_user_id"

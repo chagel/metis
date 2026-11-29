@@ -54,6 +54,7 @@ en:
       history: "History"
     prompt:
       focus: "This run, focus only on direction #%{id} \"%{title}\"."
+      due: "This run, focus only on memory #%{id}, due %{due}: \"%{content}\". Prepare what I'll need for it and record the hunch with memory_id %{id}."
       intro: "A hunch you prepared for me:"
       why_now: "Why now:"
       evidence: "Sources:"

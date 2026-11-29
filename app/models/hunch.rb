@@ -20,12 +20,34 @@ class Hunch < ApplicationRecord
   validates :title, presence: true, length: { maximum: 160 }
   validates :body, presence: true
 
+  after_create_commit :show_live
+  after_commit -> { Hunch.broadcast_badge(user, team) }, if: -> { saved_change_to_id? || saved_change_to_status? }
+
   scope :for, ->(user, team) { where(user: user, team: team) }
   scope :newest_first, -> { order(created_at: :desc) }
+
   # Run hourly (config/recurring.yml).
   def self.expire_stale!
-    ready.where(created_at: ...TTL.ago).update_all(status: statuses[:expired], outcome_at: Time.current, updated_at: Time.current)
+    stale = ready.where(created_at: ...TTL.ago)
+    owners = stale.distinct.pluck(:user_id, :team_id)
+    stale.update_all(status: statuses[:expired], outcome_at: Time.current, updated_at: Time.current)
+    owners.each { |user_id, team_id| broadcast_badge(User.find(user_id), Team.find(team_id)) }
   end
+
+  BADGE_ID = "hunches_nav_badge"
+
+  def self.badge_locals(count) = { id: BADGE_ID, quiet: true, count: count }
+
+  # The Hunches tab's ready count, live in the user's sidebar.
+  def self.broadcast_badge(user, team)
+    Turbo::StreamsChannel.broadcast_replace_to(
+      [ user, team, :sidebar ], target: BADGE_ID,
+      partial: "conversations/nav_badge", locals: badge_locals(self.for(user, team).ready.count)
+    )
+  end
+
+  # The id of a live list of ready hunches: Ready, or one direction's.
+  def self.list_target(direction = nil) = direction ? "direction_#{direction.id}_hunches" : "hunches_ready"
 
   # Decided outcomes of these hunches and the share used.
   def self.outcome_counts(hunches)
@@ -63,5 +85,11 @@ class Hunch < ApplicationRecord
     sources = Array(evidence).filter_map { |e| e["url"].presence && "- [#{e["title"].presence || e["url"]}](#{e["url"]})" }
     lines += [ "", I18n.t("hunches.prompt.evidence"), *sources ] if sources.any?
     lines.join("\n")
+  end
+
+  private
+
+  def show_live
+    [ nil, direction ].uniq.each { broadcast_prepend_to([ user, team, :hunches ], target: Hunch.list_target(it)) }
   end
 end

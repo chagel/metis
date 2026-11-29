@@ -42,6 +42,11 @@ Every op is scoped to the conversation's own user and team, so a turn can
 only touch that user's memories; there is no admin gate. Tool results
 report the id and labels, not the text.
 
+A `commitment` or `goal` may carry a due date (`due_on`; `due` on
+`metis_remember` / `metis_update_memory`, `YYYY-MM-DD`, `""` clears it).
+Identity lists it with the memory, and a commitment coming due wakes
+Foresight the day before (see `docs/hunches.md`).
+
 ## Where memory applies
 
 Every conversation of the user's, except workflow runs (team processes) and

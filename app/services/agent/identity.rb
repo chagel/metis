@@ -395,7 +395,9 @@ module Agent
       return "" unless UserMemory.available_in?(@conversation)
 
       memories = UserMemory.for(user, team).ordered.to_a
-      listed = memories.map { |m| "- [#{m.id} · #{m.kind} · #{m.source}/#{m.confidence}] #{sanitize_inline(m.content)}" }
+      listed = memories.map do |m|
+        "- [#{m.id} · #{m.kind} · #{m.source}/#{m.confidence}#{" · due #{m.due_on.iso8601}" if m.due_on}] #{sanitize_inline(m.content)}"
+      end
       body = listed.any? ? listed.join("\n") : "(Nothing yet.)"
 
       "\n" + <<~MD

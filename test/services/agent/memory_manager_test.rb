@@ -194,5 +194,18 @@ module Agent
 
       assert MemoryChange.for(@user, @team).last.by_review?
     end
+
+    test "a commitment or goal can carry a due date; other kinds can't" do
+      result = remember("content" => "send the deck", "kind" => "commitment", "due" => "2026-12-04")
+      assert_equal "2026-12-04", result[:due]
+      assert_equal Date.new(2026, 12, 4), UserMemory.find(result[:id]).due_on
+
+      assert_match "date like", remember("content" => "x", "kind" => "goal", "due" => "Friday")[:error]
+      assert_not remember("content" => "short answers", "kind" => "preference", "due" => "2026-12-04")[:ok]
+
+      Agent::MemoryManager.update(@conversation, "id" => result[:id], "due" => "")
+      assert_nil UserMemory.find(result[:id]).due_on
+      assert_equal %w[2026-12-04], MemoryChange.for(@user, @team).updated.map { it.before["due_on"] }.compact
+    end
   end
 end

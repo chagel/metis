@@ -559,4 +559,10 @@ class Agent::IdentityTest < ActiveSupport::TestCase
 
     assert_no_match(/What you've learned about the operator/, render)
   end
+
+  test "a dated commitment shows its due date" do
+    memory = UserMemory.create!(user: conversation.user, team: conversation.team,
+                                content: "send the deck", kind: :commitment, due_on: Date.new(2026, 12, 4))
+    assert_match(/\[#{memory.id} · commitment · inferred\/low · due 2026-12-04\] send the deck/, render)
+  end
 end

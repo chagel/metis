@@ -20,6 +20,7 @@ module Agent
       guarded do
         memory = memories.new(content: @params["content"], kind: choice(:kind, UserMemory.kinds))
         assign_provenance(memory)
+        assign_due(memory)
         persist(stamp(memory), "remembered")
       end
     end
@@ -34,6 +35,7 @@ module Agent
         elsif @params.key?("confidence")
           memory.confidence = choice(:confidence, UserMemory.confidences)
         end
+        assign_due(memory)
         persist(memory, "updated")
       end
     end
@@ -85,6 +87,15 @@ module Agent
       memory.source_conversation = @conversation
     end
 
+    # "" clears it; a date is only kept on a commitment or goal (validated).
+    def assign_due(memory)
+      return unless @params.key?("due")
+
+      memory.due_on = @params["due"].presence && Date.iso8601(@params["due"].to_s)
+    rescue Date::Error
+      raise Invalid, "Due must be a date like 2026-12-03."
+    end
+
     def find
       memories.find_by(id: @params["id"].to_i) || raise(Invalid, "No memory with id #{@params["id"].inspect}.")
     end
@@ -99,7 +110,8 @@ module Agent
     def persist(memory, action)
       return failure(memory.errors.full_messages.join("; ")) unless memory.save
 
-      { ok: true, action: action, id: memory.id, kind: memory.kind, source: memory.source, confidence: memory.confidence }
+      { ok: true, action: action, id: memory.id, kind: memory.kind, source: memory.source, confidence: memory.confidence,
+        due: memory.due_on&.iso8601 }.compact
     end
 
     def stamp(memory)

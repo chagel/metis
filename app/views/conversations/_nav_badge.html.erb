@@ -1,7 +1,7 @@
-<%# Stable-id slot so WorkflowBroadcaster#refresh_board can replace the
-    "needs you" count live; empty (but present) when nothing awaits. %>
-<span id="board_nav_badge" class="prnav-badge-slot">
+<%# Stable-id slot a broadcast replaces with a live count (WorkflowBroadcaster
+    for the board, Hunch.broadcast_badge for hunches); empty when zero. %>
+<span id="<%= local_assigns.fetch(:id, "board_nav_badge") %>" class="prnav-badge-slot">
   <% if count.to_i.positive? %>
-    <span class="prnav-badge"><%= count %></span>
+    <span class="prnav-badge<%= " prnav-badge--quiet" if local_assigns[:quiet] %>"><%= count %></span>
   <% end %>
 </span>

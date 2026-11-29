@@ -7,6 +7,8 @@
        data-conversation-search-url-value="<%= search_conversations_path %>"
        data-conversation-search-min-length-value="<%= ConversationsController::SEARCH_MIN_LENGTH %>">
   <div class="sidebar-full">
+  <%= turbo_stream_from current_user, current_team, :sidebar %>
+  <%= turbo_stream_from current_team, :sidebar unless current_team.personal? %>
   <div class="ws">
     <div class="ws-crumb">
       <span class="ws-name">Metis</span>
@@ -41,7 +43,7 @@
           class: "prnav-item#{' on' if controller_name == 'hunches'}",
           data: { nav_tabs_target: "link" } do %>
       <%= t('.hunches') %>
-      <% if ready_hunches_count.positive? %><span class="prnav-badge prnav-badge--quiet"><%= ready_hunches_count %></span><% end %>
+      <%= render "conversations/nav_badge", Hunch.badge_locals(ready_hunches_count) %>
     <% end %>
     <%= link_to t('.projects'), projects_path,
           class: "prnav-item#{' on' if controller_name == 'projects'}",
@@ -58,8 +60,6 @@
              data-action="input->conversation-search#queryChanged keydown.esc->conversation-search#clear">
     </div>
 
-    <%= turbo_stream_from current_user, current_team, :sidebar %>
-    <%= turbo_stream_from current_team, :sidebar unless current_team.personal? %>
     <nav class="convos" aria-label="Conversations" data-turbo-prefetch="false"
          data-controller="infinite-scroll active-link sidebar-refresh"
          data-sidebar-refresh-url-value="<%= conversations_path %>">

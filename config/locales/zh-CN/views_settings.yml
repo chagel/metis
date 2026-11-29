@@ -231,6 +231,7 @@
         fields:
           kind: "类型：%{from} → %{to}"
           confidence: "置信度：%{from} → %{to}"
+          due_on: "到期日：%{from} → %{to}"
       memory:
         kinds:
           preference: "偏好"
@@ -248,6 +249,8 @@
           high: "高"
         source: "来源对话"
         applied: "%{time}前用过"
+        due: "%{date} 到期"
+        due_label: "到期日"
         history: "查看变更"
         revisions:
           other: "%{count} 次变更"

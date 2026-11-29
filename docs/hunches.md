@@ -42,6 +42,15 @@ the agent:
 goal or commitment memories (`Foresight.activity?`). **Read my mind** on the
 Hunches page fires it immediately.
 
+**Due dates.** A commitment or goal can carry `due_on` (the memory tools'
+`due`, or the date field on the memory page). `PrepareDueCommitmentsJob`
+(hourly) fires Foresight once for a memory due today or tomorrow in the
+Foresight routine's zone, from 8am, with a note focusing it on that memory, so its hunch
+cites it. `prepared_for_due_on` makes it once per due date: moving the date
+makes it eligible again. It skips a paused or deleted routine (unmarked, so a
+resumed one can still prepare it), a memory that already has a ready hunch,
+and a spent `UnattendedBudget` (marked, not retried).
+
 Every foresight fire is an unattended run (`docs/unattended-runs.md`). It
 starts with no grants, so it researches with web search and fetch only;
 grant it connectors on its routine form if a direction needs them. Only a
@@ -65,6 +74,11 @@ for you, with a count), **History** (past hunches and their outcomes), then
 **Directions**, each with its ready count and when it was last explored (+
 in the group header adds one inline). A hunch from a goal or commitment has
 no direction; its card names the memory instead ("Goal: …").
+
+The tab's ready count and the Ready / direction lists update live: a hunch's
+creation or status change re-renders the badge over the user's sidebar
+stream (`Hunch.broadcast_badge`, also after `expire_stale!`), and a new hunch
+is prepended to an open Ready or direction list (`[user, team, :hunches]`).
 
 `status` is the outcome: `ready`, then `used` (Useful, or the first message
 of a chat continued from it), `dismissed` (with an optional reason), or `expired` (left `ready` for

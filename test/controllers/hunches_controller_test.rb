@@ -217,4 +217,17 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
 
     assert_in_delta 0.2, Hunch.outcome_stats(@user, @team)[:cost_per_used], 0.001
   end
+
+  test "Ready and a direction listen for new hunches; History doesn't" do
+    direction = Direction.create!(user: @user, team: @team, title: "Renewals")
+    get hunches_path
+    assert_select "turbo-cable-stream-source"
+    assert_select "#hunches_ready.hunch-cards"
+
+    get hunches_path(direction: direction.id)
+    assert_select "#direction_#{direction.id}_hunches.hunch-cards"
+
+    get hunches_path(view: "history")
+    assert_select ".hunch-cards[id]", count: 0
+  end
 end
