@@ -13,7 +13,7 @@ it starts at, and its window (risk tiers arrive with promotion, slice 4):
 
 | Kind | Logged when | Level | Settles |
 | --- | --- | --- | --- |
-| `memory.write` | The nightly review creates, edits or forgets a memory (`MemoryChange` by `review`) | act with undo, 1-day window | After the window (`Decision.settle_due!`, hourly): the memory forgotten since = undone, edited by the user = edited, else kept |
+| `memory.write` | The nightly review creates, edits or forgets a memory (`MemoryChange` by `review`) | act with undo, 1-day window | The user forgetting the memory inside the window = undone, editing it = edited, both settled as they happen; still open when the window ends = kept (`Decision.settle_due!`, hourly) |
 | `hunch.prepare` | Foresight records a hunch | prepare | Used = kept, dismissed = rejected, expired = expired |
 | `skill.publish` | The review proposes a skill (`metis_propose_skill`) | propose | Enabled = kept; deleted = rejected |
 | `workflow.gate` | A step parks at an approval gate | propose | Approve = kept, request changes = edited, reject = rejected |
@@ -29,15 +29,14 @@ Levels: `prepare`, `propose`, `act_with_undo`, `act_silently`. Status:
 GlobalID of the record it's about — a pointer, not a polymorphic owner),
 `conversation` (the run that decided it), `decided_at`, `undo_until`,
 `outcome_at`. Summaries are written in the user's language
-(`Decision.summary_for`). A subject can answer its own outcome when its window
-ends (`MemoryChange#decision_outcome`). `Decision.record!` never raises: a logging failure is reported,
+(`Decision.summary_for`). `Decision.record!` never raises: a logging failure is reported,
 the action goes on. Settled decisions are pruned after 90 days
 (`Decision.prune!`, daily).
 
 ## Surface
 
 **Activity** on the Hunches tab (`/hunches/activity`): every decision newest
-first, with its kind, level, why, sources, a link to the run, and its outcome,
+first, 50 a page with an Older link, with its kind, level, why, sources, a link to the run, and its outcome,
 plus the last 30 days' outcome counts.
 
 ## Not yet

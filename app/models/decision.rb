@@ -22,7 +22,7 @@ class Decision < ApplicationRecord
   scope :settled, -> { where.not(outcome: nil) }
   scope :about, ->(subject) { where(subject_gid: subject.to_global_id.to_s) }
 
-  # Logging never breaks the action it records.
+  # Logging never breaks the action it records: record and settle report and go on.
   def self.record!(kind, subject:, user:, team:, summary:, status: :done, rationale: nil, evidence: [], conversation: nil)
     info = DecisionKind.fetch(kind)
     now = Time.current
@@ -40,19 +40,26 @@ class Decision < ApplicationRecord
 
   def self.settle!(subject, outcome)
     open.about(subject).order(:decided_at).last&.update!(outcome: outcome, outcome_at: Time.current)
+  rescue ActiveRecord::ActiveRecordError => e
+    Rails.error.report(e, handled: true)
+    nil
   end
 
-  def self.settle_all!(subjects, outcome)
-    open.where(subject_gid: subjects.map { it.to_global_id.to_s })
-        .update_all(outcome: outcomes.fetch(outcome), outcome_at: Time.current, updated_at: Time.current)
+  # Settles open decisions about these subjects; in_window: only actions whose window is still open.
+  def self.settle_all!(subjects, outcome, in_window: false)
+    scope = open.where(subject_gid: subjects.map { it.to_global_id.to_s })
+    scope = scope.where(undo_until: Time.current..) if in_window
+    scope.update_all(outcome: outcomes.fetch(outcome), outcome_at: Time.current, updated_at: Time.current)
+  rescue ActiveRecord::ActiveRecordError => e
+    Rails.error.report(e, handled: true)
+    nil
   end
 
-  # Run hourly (config/recurring.yml): an action no one reversed in its window is kept.
+  # Run hourly (config/recurring.yml). An edit or undo settles as it happens (UserMemory), so an
+  # action still open when its window has passed was kept.
   def self.settle_due!
-    open.where(undo_until: ..Time.current).find_each do |decision|
-      outcome = decision.subject.try(:decision_outcome, decision.decided_at) || :accepted_unchanged
-      decision.update!(outcome: outcome, outcome_at: Time.current)
-    end
+    open.where(undo_until: ..Time.current)
+        .update_all(outcome: outcomes[:accepted_unchanged], outcome_at: Time.current, updated_at: Time.current)
   end
 
   def self.prune! = settled.where(decided_at: ...RETENTION.ago).delete_all

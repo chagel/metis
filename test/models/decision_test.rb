@@ -32,7 +32,7 @@ class DecisionTest < ActiveSupport::TestCase
     assert_equal 0, Decision.count
   end
 
-  test "once its window passes, a review write settles from what the user did since" do
+  test "the user editing or forgetting a review write in its window settles it then; the rest are kept" do
     review_write
     edited = review_write("uses vim")
     gone = review_write("lives in Paris")
@@ -41,11 +41,33 @@ class DecisionTest < ActiveSupport::TestCase
     edited.edit_by_user(content: "uses neovim")
     edited.save!
     gone.forget_by_user!
+    assert_equal [ nil, "accepted_edited", "undone" ], decisions.map { it.reload.outcome }
 
     travel 25.hours do
       Decision.settle_due!
     end
     assert_equal %w[accepted_unchanged accepted_edited undone], decisions.map { it.reload.outcome }
+  end
+
+  test "what the user does after the window, before the hourly settle runs, doesn't count" do
+    memory = review_write
+    travel 25.hours do
+      memory.edit_by_user(content: "prefers long answers")
+      memory.save!
+      Decision.settle_due!
+    end
+    assert_equal "accepted_unchanged", Decision.sole.outcome
+  end
+
+  test "a failed settle never stops a workflow gate from moving on" do
+    run = @team.workflow_runs.create!(conversation: @user.conversations.create!(team: @team), status: :awaiting_approval)
+    run.tasks.create!(name: "Draft", gate: :approval, status: :awaiting_approval, position: 0)
+
+    with_stub(Decision, :open, -> { raise ActiveRecord::StatementInvalid, "log down" }) do
+      run.approve_current_gate!(by: @user)
+    end
+    assert run.reload.running?
+    assert run.tasks.first.completed?
   end
 
   test "a summary is written in the user's language, not the job's" do

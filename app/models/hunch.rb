@@ -31,8 +31,10 @@ class Hunch < ApplicationRecord
 
   # Run hourly (config/recurring.yml).
   def self.expire_stale!
-    rows = ready.where(created_at: ...TTL.ago).pluck(:id, :user_id, :team_id)
-    where(id: rows.map(&:first)).update_all(status: statuses[:expired], outcome_at: Time.current, updated_at: Time.current)
+    now = Time.current
+    ids = ready.where(created_at: ...TTL.ago).ids
+    ready.where(id: ids).update_all(status: statuses[:expired], outcome_at: now, updated_at: now)
+    rows = expired.where(id: ids, outcome_at: now).pluck(:id, :user_id, :team_id)
     Decision.settle_all!(rows.map { Hunch.new(id: it.first) }, :expired)
     rows.map { it.drop(1) }.uniq.each { |user_id, team_id| broadcast_badge(User.find(user_id), Team.find(team_id)) }
   end

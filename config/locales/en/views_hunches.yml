@@ -2,6 +2,7 @@ en:
   hunches:
     activity:
       title: "What Metis did"
+      older: "Older"
       last_30: "Last 30 days: %{counts}"
       see_run: "see the run"
       empty:

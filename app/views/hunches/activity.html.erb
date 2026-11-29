@@ -32,6 +32,9 @@
           <%= render "hunches/sources", evidence: decision.evidence %>
         </article>
       <% end %>
+      <% if @pagy.next %>
+        <%= link_to t(".older"), activity_hunches_path(page: @pagy.next), class: "btn btn-ghost btn-sm hunch-older" %>
+      <% end %>
       <div class="sharing-empty">
         <p class="sharing-empty-title"><%= t(".empty.title") %></p>
         <p class="sharing-empty-desc"><%= t(".empty.desc") %></p>

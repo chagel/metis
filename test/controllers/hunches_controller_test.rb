@@ -49,6 +49,21 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".convo-tab.on[href=?]", activity_hunches_path
   end
 
+  test "activity pages older decisions behind an Older link" do
+    conversation = @user.conversations.create!(team: @team)
+    (HunchesController::ACTIVITY_PAGE_SIZE + 1).times do |i|
+      Decision.record!("hunch.prepare", subject: conversation, user: @user, team: @team, summary: "Brief #{i}")
+    end
+
+    get activity_hunches_path
+    assert_select ".decision", count: HunchesController::ACTIVITY_PAGE_SIZE
+    assert_select "a.hunch-older[href=?]", activity_hunches_path(page: 2)
+
+    get activity_hunches_path(page: 2)
+    assert_select ".decision", count: 1
+    assert_select "a.hunch-older", count: 0
+  end
+
   test "activity says so when Metis hasn't done anything yet" do
     get activity_hunches_path
     assert_select ".sharing-empty-title", text: "Nothing yet"

@@ -2,6 +2,7 @@ zh-CN:
   hunches:
     activity:
       title: "Metis 做了什么"
+      older: "更早"
       last_30: "最近 30 天：%{counts}"
       see_run: "查看运行"
       empty:

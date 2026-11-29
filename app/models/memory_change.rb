@@ -33,14 +33,6 @@ class MemoryChange < ApplicationRecord
 
   def self.prune! = where(created_at: ...RETENTION.ago).delete_all
 
-  # How the user answered this review change since: forgot the memory, edited it, or let it stand.
-  def decision_outcome(since)
-    return if forgotten?
-    return :undone unless user_memory_id
-
-    MemoryChange.by_user.where(user_memory_id: user_memory_id, created_at: since..).exists? ? :accepted_edited : :accepted_unchanged
-  end
-
   private
 
   def log_decision

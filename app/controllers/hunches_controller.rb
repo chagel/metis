@@ -2,7 +2,7 @@ class HunchesController < ApplicationController
   layout "chat"
 
   DISMISS_REASONS = %w[not_relevant already_done wrong_timing not_good_enough].freeze
-  ACTIVITY_LIMIT = 100
+  ACTIVITY_PAGE_SIZE = 50
 
   before_action :set_nav, only: %i[index activity]
   before_action :set_hunch, only: %i[useful dismiss]
@@ -19,7 +19,7 @@ class HunchesController < ApplicationController
   # What Metis prepared, proposed or did, and how each turned out.
   def activity
     @filter = :activity
-    @decisions = decisions.newest_first.includes(:conversation).limit(ACTIVITY_LIMIT)
+    @pagy, @decisions = pagy(:countless, decisions.newest_first.includes(:conversation), limit: ACTIVITY_PAGE_SIZE)
     @outcomes = Decision.outcome_counts(decisions.where(decided_at: 30.days.ago..))
   end
 
