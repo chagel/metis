@@ -1,5 +1,5 @@
 <% focused = hunch.id == local_assigns[:highlight] %>
-<article class="hunch <%= "is-#{hunch.status}" unless hunch.ready? %> <%= "is-highlighted is-expanded" if focused %>" id="<%= dom_id(hunch) %>"
+<article class="hunch <%= "is-#{hunch.status}" unless hunch.ready? %> <%= "is-highlighted" if focused %>" id="<%= dom_id(hunch) %>"
          data-controller="hunch hunch-clip" data-hunch-clip-focus-value="<%= focused %>">
   <header class="hunch-head">
     <h2 class="hunch-title"><%= hunch.title %></h2>

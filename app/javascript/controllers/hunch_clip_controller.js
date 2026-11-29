@@ -11,7 +11,7 @@ export default class extends Controller {
     this.toggleTarget.hidden = !clipped;
     this.workTarget.classList.toggle("is-clipped", clipped);
     if (this.focusValue) {
-      this.toggleTarget.textContent = this.toggleTarget.dataset.less;
+      if (clipped) this.toggle();
       this.element.scrollIntoView({ block: "center" });
     }
   }
