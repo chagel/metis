@@ -97,14 +97,14 @@ module Agent
     def hunches = Hunch.for(@conversation.user, @conversation.team)
     def recorded_this_run = hunches.where(conversation: @conversation).count
 
-    # One count per fire: a quiet update adds one unless this fire already counted; a finding resets it.
+    # A finding clears the quiet fires and wins over a later quiet update from the same fire.
     def count_quiet_run(direction)
       if ActiveModel::Type::Boolean.new.cast(@params["found_new"])
-        direction.quiet_runs = 0
-      elsif direction.quiet_counted_in != @conversation.id
-        direction.quiet_runs += 1
+        direction.quiet_fires = []
+        direction.found_in = @conversation.id
+      elsif direction.found_in != @conversation.id
+        direction.quiet_fires |= [ @conversation.id ]
       end
-      direction.quiet_counted_in = @conversation.id
     end
 
     def summary(direction)

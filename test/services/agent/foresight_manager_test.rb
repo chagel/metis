@@ -102,7 +102,7 @@ module Agent
     end
 
     test "below acting, pausing a direction is suggested once and changes nothing" do
-      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
       result = call(:pause, "id" => @direction.id, "reason" => "Nothing new in three runs")
       call(:pause, "id" => @direction.id, "reason" => "Still nothing")
 
@@ -114,7 +114,7 @@ module Agent
 
     test "at act with undo, Foresight pauses the direction itself and the pause can be undone" do
       Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
-      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
 
       assert_equal "paused", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:action]
       assert @direction.reload.paused?
@@ -126,7 +126,7 @@ module Agent
     end
 
     test "pausing needs a reason and an active direction" do
-      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
       assert_match "Say why", call(:pause, "id" => @direction.id)[:error]
       @direction.update!(status: :paused)
       assert_match "No active direction", call(:pause, "id" => @direction.id, "reason" => "x")[:error]
@@ -150,7 +150,7 @@ module Agent
     end
 
     test "repeated quiet updates in one fire count once, and a later finding in that fire still resets" do
-      @direction.update!(quiet_runs: 1, quiet_counted_in: 0)
+      @direction.update!(quiet_fires: [ -1 ])
       3.times { call(:update, "id" => @direction.id, "view" => "v", "found_new" => false) }
 
       assert_equal 2, @direction.reload.quiet_runs
@@ -159,6 +159,19 @@ module Agent
       call(:update, "id" => @direction.id, "view" => "v", "found_new" => true)
       call(:update, "id" => @direction.id, "view" => "v", "found_new" => false)
       assert_equal 0, @direction.reload.quiet_runs
+    end
+
+    test "two interleaved fires count as two quiet runs, not three" do
+      fire_a = @user.conversations.create!(team: @team)
+      fire_b = @user.conversations.create!(team: @team)
+      quiet = ->(fire) { Agent::ForesightManager.update(fire, "id" => @direction.id, "view" => "v", "found_new" => false) }
+
+      quiet.(fire_a)
+      quiet.(fire_b)
+      quiet.(fire_a)
+
+      assert_equal 2, @direction.reload.quiet_runs
+      assert_match "2 quiet runs", Agent::ForesightManager.pause(fire_a, "id" => @direction.id, "reason" => "x")[:error]
     end
   end
 end

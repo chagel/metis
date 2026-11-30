@@ -716,8 +716,8 @@ belongs_to :user
 has_many :hunches, dependent: :nullify
 encrypts :brief, :view
 # title (≤120), open_questions (jsonb array), last_explored_at,
-# quiet_runs (fires in a row that found nothing new; ≥ QUIET_RUNS_TO_PAUSE = 3 before a pause),
-# quiet_counted_in (the fire's conversation id, so one fire counts once)
+# quiet_fires (jsonb set of fire conversation ids that found nothing new since the last finding),
+# found_in (the fire that last found something); def quiet_runs = quiet_fires.size (≥ QUIET_RUNS_TO_PAUSE = 3 to pause)
 after_create_commit :ensure_foresight   # Foresight.ensure_for(user, team)
 after_update_commit :undo_pause         # resumed inside an open pause window → that decision undone
 scope :for, ->(user, team) { where(user: user, team: team) }

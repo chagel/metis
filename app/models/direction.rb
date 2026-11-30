@@ -23,6 +23,9 @@ class Direction < ApplicationRecord
 
   scope :for, ->(user, team) { where(user: user, team: team) }
 
+  # Fires in a row that found nothing new, each counted once however their updates interleave.
+  def quiet_runs = quiet_fires.size
+
   def self.apply_suggestion!(decision)
     direction = self.for(decision.user, decision.team).lock.find_by(id: decision.params["direction_id"])
     raise Decision::CannotApply, I18n.t("decisions.apply.not_active") unless direction&.active?
