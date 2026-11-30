@@ -88,6 +88,23 @@ class HunchTest < ActiveSupport::TestCase
     assert_equal "accepted_unchanged", Decision.about(plain).sole.outcome
   end
 
+  test "do it from two stale copies starts the run once" do
+    first = proposal
+    stale = Hunch.find(first.id)
+
+    first.do_it!
+    error = assert_raises(Hunch::CannotAct) { stale.do_it! }
+    assert_match "already handled", error.message
+    assert_equal 1, WorkflowRun.count
+  end
+
+  test "continuing a proposal in chat carries what Do it would start, input included" do
+    prompt = proposal.prompt
+
+    assert_includes prompt, "You proposed starting the workflow \"Ship\" on Metis."
+    assert_includes prompt, "With this input:\n\nFix #12"
+  end
+
   test "do it refuses a workflow since turned off, and leaves the hunch ready" do
     item = proposal(enabled: false)
 

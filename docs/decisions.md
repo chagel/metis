@@ -64,9 +64,11 @@ A hunch can carry an `action` (encrypted JSON on `hunches.action`), making it a
 proposal: Foresight passes `action: { kind: "workflow.start", workflow, project?,
 input? }` to `metis_record_hunch`, and `Agent::ForesightManager` checks the
 workflow is enabled and a project resolves, storing their ids. The card says
-what Do it will start and offers **Do it** and **Edit in chat**;
+what Do it will start, shows the input, and offers **Do it** and **Edit in
+chat** (whose prompt carries the same workflow, project and input);
 `Hunch#do_it!` starts the run (`WorkflowRun.start`, autostart, with the
-prepared input) and marks the hunch used. A workflow turned off or a project
+prepared input) and marks the hunch used, once: it locks the hunch and
+rechecks it's still ready. A workflow turned off or a project
 deleted since refuses with nothing started (`Hunch::CannotAct`). Foresight
 can't start a run itself, so every proposal waits for the user.
 

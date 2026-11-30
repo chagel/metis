@@ -1,5 +1,6 @@
 <% if hunch.proposal? && (workflow = hunch.proposed_workflow) %>
   <p class="hunch-proposes"><%= t("hunches.hunch.proposes_html", workflow: workflow.name, project: hunch.proposed_project&.name) %></p>
+  <% if hunch.proposed_input %><pre class="hunch-input"><%= hunch.proposed_input %></pre><% end %>
 <% end %>
 <footer class="hunch-actions">
   <% if hunch.proposal? %>

@@ -3160,6 +3160,7 @@ a.sharing-card-preview { color:inherit; text-decoration:none; }
 .memory-row.is-highlighted { background:var(--accent-soft); box-shadow:inset 3px 0 0 var(--accent); }
 .hunch-why { font-size:13.5px; color:var(--ink-2); margin:2px 0 0; }
 .hunch-proposes { font-size:13px; color:var(--ink-2); margin:2px 0 0; }
+.hunch-input { font:12.5px/1.5 var(--fm); white-space:pre-wrap; max-height:160px; overflow:auto; margin:4px 0 0; padding:8px 10px; background:var(--bg); border:1px solid var(--line); border-radius:8px; color:var(--ink-2); }
 .hunch-sources { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12.5px; }
 .hunch-sources a { color:var(--ink-2); text-underline-offset:2px; }
 .hunch-sources a::after { content:" ↗"; color:var(--ink-3); }

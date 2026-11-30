@@ -60,12 +60,15 @@ zh-CN:
       trigger: "从预感启动"
       workflow_gone: "这个工作流已删除或已停用，没有启动任何东西。"
       project_gone: "这个项目已删除，没有启动任何东西。"
+      not_ready: "这个预感已经处理过，没有启动任何东西。"
     prompt:
       focus: "这次只关注方向 #%{id}「%{title}」。"
       due: "这次只关注记忆 #%{id}（%{due} 到期）：「%{content}」。准备好我需要的，并用 memory_id %{id} 记录这个预感。"
       intro: "你为我准备的一个预感："
       why_now: "为什么是现在："
       evidence: "来源："
+      proposes: "你提议在 %{project} 上启动工作流「%{workflow}」。"
+      proposed_input: "输入如下："
   directions:
     title_label: "关注"
     title_placeholder: "例如：主动式智能体"

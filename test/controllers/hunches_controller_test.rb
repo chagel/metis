@@ -243,10 +243,11 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
   test "a proposal offers Do it, which starts the run and opens it" do
     project = @team.projects.create!(name: "Metis")
     workflow = @team.workflows.create!(name: "Ship", steps: [ { "name" => "Build", "prompt" => "Build it" } ])
-    item = hunch(action: { "kind" => "workflow.start", "workflow_id" => workflow.id, "project_id" => project.id })
+    item = hunch(action: { "kind" => "workflow.start", "workflow_id" => workflow.id, "project_id" => project.id, "input" => "Fix #12" })
 
     get hunches_path
     assert_select ".hunch-proposes", text: /Ship/
+    assert_select ".hunch-input", text: "Fix #12"
     assert_select "form[action='#{do_it_hunch_path(item)}'] button", text: "Do it"
     assert_select ".hunch-actions a", text: "Edit in chat"
 

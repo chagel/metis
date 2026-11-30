@@ -92,9 +92,12 @@ class Hunch < ApplicationRecord
     workflow = proposed_workflow or raise CannotAct, I18n.t("hunches.do_it.workflow_gone")
     project = proposed_project or raise CannotAct, I18n.t("hunches.do_it.project_gone")
     transaction do
+      lock!
+      raise CannotAct, I18n.t("hunches.do_it.not_ready") unless ready?
+
       Decision.settle!(self, :accepted_unchanged)
       use!
-      WorkflowRun.start(team: team, user: user, workflow: workflow, project: project, input: action["input"],
+      WorkflowRun.start(team: team, user: user, workflow: workflow, project: project, input: proposed_input,
                         title: title.truncate(Conversation::TITLE_MAX), trigger_summary: I18n.t("hunches.do_it.trigger"))
     end
   end
@@ -109,6 +112,7 @@ class Hunch < ApplicationRecord
     lines += [ "", "#{I18n.t("hunches.prompt.why_now")} #{why_now}" ] if why_now.present?
     sources = Array(evidence).filter_map { |e| e["url"].presence && "- [#{e["title"].presence || e["url"]}](#{e["url"]})" }
     lines += [ "", I18n.t("hunches.prompt.evidence"), *sources ] if sources.any?
+    lines += proposal_lines if proposal? && proposed_workflow
     lines.join("\n")
   end
 
@@ -118,7 +122,14 @@ class Hunch < ApplicationRecord
                      summary: title, rationale: why_now, evidence: evidence, at: at)
   end
 
+  def proposed_input = action.to_h["input"].presence
+
   private
+
+  def proposal_lines
+    lines = [ "", I18n.t("hunches.prompt.proposes", workflow: proposed_workflow.name, project: proposed_project&.name) ]
+    proposed_input ? lines + [ I18n.t("hunches.prompt.proposed_input"), "", proposed_input ] : lines
+  end
 
   # A proposal continued in chat instead of done as proposed was reworked.
   def settle_decision

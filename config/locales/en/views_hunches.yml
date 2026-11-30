@@ -60,12 +60,15 @@ en:
       trigger: "Started from a hunch"
       workflow_gone: "That workflow is gone or turned off, so nothing was started."
       project_gone: "That project is gone, so nothing was started."
+      not_ready: "This hunch was already handled, so nothing was started."
     prompt:
       focus: "This run, focus only on direction #%{id} \"%{title}\"."
       due: "This run, focus only on memory #%{id}, due %{due}: \"%{content}\". Prepare what I'll need for it and record the hunch with memory_id %{id}."
       intro: "A hunch you prepared for me:"
       why_now: "Why now:"
       evidence: "Sources:"
+      proposes: "You proposed starting the workflow \"%{workflow}\" on %{project}."
+      proposed_input: "With this input:"
   directions:
     title_label: "Follow"
     title_placeholder: "e.g. Proactive agents"
