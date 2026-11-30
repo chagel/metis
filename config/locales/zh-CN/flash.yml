@@ -7,6 +7,17 @@
         notice: "已采纳。"
       dismiss:
         notice: "已忽略。"
+    autonomies:
+      promote:
+        notice: "%{kind}已升一级。"
+      lower:
+        notice: "%{kind}已降一级。"
+      snooze:
+        notice: "30 天后再问你。"
+      never:
+        notice: "%{kind}不会再升级。"
+      allow:
+        notice: "%{kind}可以再次升级。"
     authorization:
       not_team_admin: "你没有管理该团队的权限。"
       not_team_owner: "只有团队所有者才能执行此操作。"

@@ -657,6 +657,7 @@ encrypts :summary, :rationale, :params   # params: what a suggestion would do ({
 # evidence (jsonb [{ title, url }]), subject_gid (GlobalID, not a polymorphic owner),
 # decided_at, undo_until (end of the kind's window: undo an action, apply a suggestion), outcome_at
 # level: the kind's level when decided (Autonomy.level_for)
+enum :moved_to, DecisionKind::LEVELS, prefix: true   # the level an undo/reject of it demoted the kind to
 scope :for, :newest_first, :open, :settled, :about   # about(subject) by GlobalID
 scope :suggested                       # proposed, open, with params
 after_update_commit                    # outcome set → Autonomy.tally!
@@ -678,17 +679,24 @@ def apply! / dismiss!                  # a suggestion: UserMemory.apply_suggesti
 How far a user lets Metis act on one kind in one team (`docs/decisions.md`).
 
 ```ruby
+SNOOZE = 30.days
 enum :level, DecisionKind::LEVELS
+enum :cap, DecisionKind::LEVELS, prefix: true   # the user's Never: no higher than this
 belongs_to :team                       # FK cascade
 belongs_to :user                       # FK cascade
-# kind (unique per team + user), streak (kept outcomes in a row at this level), changed_at
+# kind (unique per team + user), streak (kept outcomes in a row at this level), changed_at, snoozed_until
 def self.level_for(user, team, kind)   # no row = DecisionKind start
 def self.acts?(user, team, kind)       # level is act_with_undo or above
-def self.tally!(decision)              # kept +1, edited 0; undone/rejected at an acting level drops one level
+def self.fetch(user, team, kind)       # the row, created at the kind's start
+def self.promotable(user, team)        # streak reached, below ceiling, not snoozed or capped (home card)
+def self.tally!(decision)              # kept +1, edited 0; undone/rejected at an acting level drops one level, stamps decision.moved_to
+def can_promote?                       # below min(kind ceiling, cap)
+def promote! / lower! / snooze! / never! / allow!
 ```
 
-`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window)`,
-`ALL` keyed by kind, `fetch(key)`. Hooks: `MemoryChange` (by review) and
+`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window, :streak, :ceiling)`
+(`streak` set = the kind climbs; only `memory.write`: 5, up to act with undo),
+`ALL` keyed by kind, `fetch(key)`, `climbing`, `acting?(level)`. Hooks: `MemoryChange` (by review) and
 `Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
 on approve / request changes / reject; `Agent::SkillManager.propose` calls
 `Skill#log_proposal` and `Skill` settles on enable or delete; `UserMemory` settles review writes on a

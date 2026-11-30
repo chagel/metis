@@ -1,6 +1,9 @@
 en:
   decisions:
     see_run: "see the run"
+    moved:
+      undone: "Moved back to %{level} after you undid this."
+      rejected: "Moved back to %{level} after you rejected this."
     undo:
       button: "Undo"
       until: "Undo for %{time}"

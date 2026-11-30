@@ -6,14 +6,17 @@
     </span>
   </header>
   <p class="hunch-meta routine-meta">
-    <span><%= t("decisions.kinds.#{decision.kind}") %></span>
-    <span><%= t("decisions.levels.#{decision.level}") %></span>
+    <span><%= kind_label(decision.kind) %></span>
+    <span><%= level_label(decision.level) %></span>
     <span><%= t("hunches.hunch.age", time: time_ago_in_words(decision.decided_at)) %></span>
     <% if decision.conversation %>
       <span><%= link_to t("decisions.see_run"), conversation_path(decision.conversation), class: "hunch-source", data: { turbo_frame: "_top" } %></span>
     <% end %>
   </p>
   <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
+  <% if decision.moved_to %>
+    <p class="decision-moved"><%= t("decisions.moved.#{decision.outcome}", level: level_label(decision.moved_to)) %></p>
+  <% end %>
   <%= render "hunches/sources", evidence: decision.evidence %>
   <% if decision.suggestion_open? %>
     <%= render "decisions/changes", decision: decision %>

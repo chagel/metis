@@ -112,6 +112,15 @@ Rails.application.routes.draw do
     post  "developer/bridge_token", to: "settings/developer#bridge_token", as: :developer_bridge_token
     patch "developer/bridge_prefs", to: "settings/developer#bridge_prefs", as: :developer_bridge_prefs
     resource :profile, only: %i[show update]
+    resources :autonomies, path: "autonomy", only: :index, controller: "settings/autonomies" do
+      member do
+        post :promote
+        post :lower
+        post :snooze
+        post :never
+        post :allow
+      end
+    end
     resources :memories, path: "memory", only: %i[index update destroy], controller: "settings/memories" do
       member { patch :confirm }
       collection { delete :clear }

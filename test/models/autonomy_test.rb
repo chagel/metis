@@ -58,4 +58,52 @@ class AutonomyTest < ActiveSupport::TestCase
     Hunch.create!(user: @user, team: @team, title: "c", body: "d", evidence: [], action: action).dismiss!
     assert_equal [ "propose", 0 ], autonomy("workflow.start").values_at(:level, :streak)
   end
+
+  def at_propose(streak: 0) = Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose, streak: streak)
+
+  test "a streak of kept outcomes earns a promotion card; Yes moves the kind up to its ceiling and no further" do
+    autonomy = at_propose(streak: 4)
+    assert_empty Autonomy.promotable(@user, @team)
+
+    autonomy.update!(streak: 5)
+    assert_equal [ autonomy ], Autonomy.promotable(@user, @team)
+
+    autonomy.promote!
+    assert_equal [ "act_with_undo", 0 ], autonomy.reload.values_at(:level, :streak)
+    assert_not autonomy.can_promote?
+    autonomy.update!(streak: 9)
+    assert_empty Autonomy.promotable(@user, @team)
+  end
+
+  test "not now snoozes the card; never caps the kind until allowed again" do
+    autonomy = at_propose(streak: 5)
+
+    autonomy.snooze!
+    assert_empty Autonomy.promotable(@user, @team)
+    travel(Autonomy::SNOOZE + 1.day) { assert_equal [ autonomy ], Autonomy.promotable(@user, @team) }
+
+    autonomy.never!
+    assert_not autonomy.can_promote?
+    travel(Autonomy::SNOOZE + 1.day) { assert_empty Autonomy.promotable(@user, @team) }
+
+    autonomy.allow!
+    assert autonomy.can_promote?
+  end
+
+  test "kinds without an acting handler don't climb" do
+    workflow = Autonomy.fetch(@user, @team, "workflow.start")
+    workflow.update!(streak: 50)
+
+    assert_not workflow.can_promote?
+    assert_empty Autonomy.promotable(@user, @team)
+  end
+
+  test "a demotion is recorded on the decision that caused it" do
+    decision = review_write("uses vim")
+    decision.undo!
+
+    assert_equal "propose", decision.reload.moved_to
+    autonomy("memory.write").lower!
+    assert_equal "propose", autonomy("memory.write").level
+  end
 end

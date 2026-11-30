@@ -8,6 +8,7 @@ class Decision < ApplicationRecord
 
   enum :level, DecisionKind::LEVELS
   enum :status, { proposed: 0, done: 1 }
+  enum :moved_to, DecisionKind::LEVELS, prefix: true
   enum :outcome, { accepted_unchanged: 0, accepted_edited: 1, rejected: 2, undone: 3, expired: 4 }, prefix: true
 
   belongs_to :team

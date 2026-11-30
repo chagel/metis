@@ -7,6 +7,17 @@ en:
         notice: "Applied."
       dismiss:
         notice: "Dismissed."
+    autonomies:
+      promote:
+        notice: "%{kind} moved up."
+      lower:
+        notice: "%{kind} moved down."
+      snooze:
+        notice: "Asked again in 30 days."
+      never:
+        notice: "%{kind} won't go higher."
+      allow:
+        notice: "%{kind} can move up again."
     authorization:
       not_team_admin: "You don't have permission to manage this team."
       not_team_owner: "Only the team owner can do that."

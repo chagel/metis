@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -65,6 +65,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_030000) do
     t.datetime "changed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "cap"
+    t.datetime "snoozed_until"
     t.index ["team_id", "user_id", "kind"], name: "index_autonomies_on_team_id_and_user_id_and_kind", unique: true
     t.index ["team_id"], name: "index_autonomies_on_team_id"
     t.index ["user_id"], name: "index_autonomies_on_user_id"
@@ -143,6 +145,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_030000) do
     t.integer "outcome"
     t.datetime "outcome_at"
     t.text "params"
+    t.integer "moved_to"
     t.text "rationale"
     t.integer "status", null: false
     t.string "subject_gid", null: false

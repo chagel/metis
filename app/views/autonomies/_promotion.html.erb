@@ -1,0 +1,8 @@
+<section class="autonomy-card" id="<%= dom_id(autonomy, :promotion) %>">
+  <p class="autonomy-card-text"><%= t("autonomies.promotion.#{kind_key(autonomy.kind)}", count: autonomy.streak) %></p>
+  <div class="hunch-actions">
+    <%= answer_button(autonomy, "promote", primary: true, label: t("autonomies.yes")) %>
+    <%= answer_button(autonomy, "snooze") %>
+    <%= answer_button(autonomy, "never") %>
+  </div>
+</section>

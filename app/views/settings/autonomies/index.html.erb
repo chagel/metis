@@ -1,0 +1,38 @@
+<% content_for :title, t(".title") %>
+
+<main class="pane">
+  <header class="pane-head">
+    <h1 class="pane-title"><%= t(".title") %></h1>
+  </header>
+  <div class="pane-body">
+    <div class="pane-inner">
+      <p class="pane-lead"><%= t(".lead") %></p>
+      <% @autonomies.each do |autonomy| %>
+        <section class="autonomy-row" id="<%= dom_id(autonomy) %>">
+          <div class="autonomy-main">
+            <h2 class="autonomy-kind"><%= kind_label(autonomy.kind) %></h2>
+            <p class="autonomy-level"><%= t(".levels.#{kind_key(autonomy.kind)}.#{autonomy.level}") %></p>
+            <p class="autonomy-meta">
+              <% if autonomy.can_promote? %>
+                <%= t(".streak", count: autonomy.streak, of: autonomy.info.streak) %>
+              <% elsif autonomy.cap %>
+                <%= t(".capped") %>
+              <% else %>
+                <%= t(".at_ceiling") %>
+              <% end %>
+            </p>
+          </div>
+          <div class="hunch-actions">
+            <%= answer_button(autonomy, "promote", primary: true) if autonomy.can_promote? %>
+            <%= answer_button(autonomy, "lower") if autonomy.can_lower? %>
+            <% if autonomy.cap %>
+              <%= answer_button(autonomy, "allow") %>
+            <% elsif autonomy.can_promote? %>
+              <%= answer_button(autonomy, "never") %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  </div>
+</main>
