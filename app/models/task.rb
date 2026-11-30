@@ -174,6 +174,16 @@ class Task < ApplicationRecord
     result["model"].presence
   end
 
+  # The run proposing this step's work at its approval gate.
+  def log_gate_decision(at: Time.current)
+    conversation = workflow_run.conversation
+    summary = Decision.summary_for(conversation.user) do
+      I18n.t("decisions.summary.gate", step: display_name, run: conversation.display_title)
+    end
+    Decision.record!("workflow.gate", subject: self, user: conversation.user, team: workflow_run.team, status: :proposed,
+                     conversation: conversation, summary: summary, at: at)
+  end
+
   private
 
   def step_status(step)
@@ -189,10 +199,7 @@ class Task < ApplicationRecord
   # A gate is the run proposing its step's work; approve, request changes or reject settles it.
   def log_gate
     if awaiting_approval?
-      run = workflow_run
-      Decision.record!("workflow.gate", subject: self, user: run.conversation.user, team: run.team, status: :proposed,
-                       conversation: run.conversation,
-                       summary: Decision.summary_for(run.conversation.user) { I18n.t("decisions.summary.gate", step: display_name, run: run.conversation.display_title) })
+      log_gate_decision
     elsif status_before_last_save == "awaiting_approval" && (outcome = GATE_OUTCOMES[status])
       Decision.settle!(self, outcome)
     end

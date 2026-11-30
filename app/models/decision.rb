@@ -3,6 +3,8 @@
 class Decision < ApplicationRecord
   RETENTION = 90.days
 
+  class CannotUndo < StandardError; end
+
   enum :level, DecisionKind::LEVELS
   enum :status, { proposed: 0, done: 1 }
   enum :outcome, { accepted_unchanged: 0, accepted_edited: 1, rejected: 2, undone: 3, expired: 4 }, prefix: true
@@ -21,15 +23,16 @@ class Decision < ApplicationRecord
   scope :open, -> { where(outcome: nil) }
   scope :settled, -> { where.not(outcome: nil) }
   scope :about, ->(subject) { where(subject_gid: subject.to_global_id.to_s) }
+  scope :undoable, -> { done.open.where(undo_until: Time.current..) }
 
   # Logging never breaks the action it records: record and settle report and go on.
-  def self.record!(kind, subject:, user:, team:, summary:, status: :done, rationale: nil, evidence: [], conversation: nil)
+  def self.record!(kind, subject:, user:, team:, summary:, status: :done, rationale: nil, evidence: [], conversation: nil,
+                   at: Time.current)
     info = DecisionKind.fetch(kind)
-    now = Time.current
     create!(kind: kind, level: info.start, status: status, subject_gid: subject.to_global_id.to_s,
             user: user, team: team, conversation: conversation, summary: summary.to_s.truncate(300),
-            rationale: rationale.presence, evidence: Array(evidence), decided_at: now,
-            undo_until: (now + info.window if info.window && status.to_sym == :done))
+            rationale: rationale.presence, evidence: Array(evidence), decided_at: at,
+            undo_until: (at + info.window if info.window && status.to_sym == :done))
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
     nil
@@ -67,4 +70,20 @@ class Decision < ApplicationRecord
   def self.outcome_counts(decisions) = decisions.settled.group(:outcome).count
 
   def subject = GlobalID::Locator.locate(subject_gid)
+
+  def undoable? = done? && outcome.nil? && undo_until&.future?
+
+  # Marks the action undone and has its subject reverse it, together or not at all.
+  def undo!
+    raise CannotUndo, I18n.t("decisions.undo.closed") unless undoable?
+
+    target = subject or raise CannotUndo, I18n.t("decisions.undo.gone")
+    transaction do
+      # Settled first, so the subject's own settle-on-change hooks see nothing open to mark edited.
+      update!(outcome: :undone, outcome_at: Time.current)
+      target.undo!
+    end
+  rescue ActiveRecord::RecordInvalid => e
+    raise CannotUndo, e.record.errors.full_messages.to_sentence
+  end
 end

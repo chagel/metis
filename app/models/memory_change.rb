@@ -33,10 +33,28 @@ class MemoryChange < ApplicationRecord
 
   def self.prune! = where(created_at: ...RETENTION.ago).delete_all
 
+  def log_decision(at: Time.current)
+    summary = Decision.summary_for(user) do
+      I18n.t("decisions.summary.memory", action: I18n.t("settings.memories.change.actions.#{action}"), content: (after || before).to_h["content"])
+    end
+    Decision.record!("memory.write", subject: self, user: user, team: team, conversation: conversation, rationale: reason,
+                     summary: summary, at: at)
+  end
+
+  # Reverses this review change on the user's behalf (Decision#undo!).
+  def undo!
+    memory = forgotten? ? UserMemory.new(user: user, team: team) : latest_memory
+    memory.changed_by(:user, reason: I18n.t("decisions.undo.reason"))
+    created? ? memory.destroy! : memory.update!(before.to_h.slice(*UserMemory::SNAPSHOT))
+  end
+
   private
 
-  def log_decision
-    Decision.record!("memory.write", subject: self, user: user, team: team, conversation: conversation, rationale: reason,
-                     summary: Decision.summary_for(user) { I18n.t("decisions.summary.memory", action: I18n.t("settings.memories.change.actions.#{action}"), content: (after || before).to_h["content"]) })
+  # Only the latest change rewinds cleanly; undoing an older one would drop what came after.
+  def latest_memory
+    memory = user_memory or raise Decision::CannotUndo, I18n.t("decisions.undo.gone")
+    raise Decision::CannotUndo, I18n.t("decisions.undo.superseded") unless memory.memory_changes.pick(:id) == id
+
+    memory
   end
 end

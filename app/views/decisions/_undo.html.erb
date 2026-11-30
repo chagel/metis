@@ -1,0 +1,3 @@
+<%= button_to t("decisions.undo.button"), undo_decision_path(decision), class: class_names("btn btn-ghost btn-sm", local_assigns[:class]),
+      title: t("decisions.undo.until", time: distance_of_time_in_words_to_now(decision.undo_until)),
+      form: { data: { turbo_frame: "_top" } } %>

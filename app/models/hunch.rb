@@ -92,12 +92,12 @@ class Hunch < ApplicationRecord
     lines.join("\n")
   end
 
-  private
-
-  def log_decision
+  def log_decision(at: Time.current)
     Decision.record!("hunch.prepare", subject: self, user: user, team: team, conversation: conversation,
-                     summary: title, rationale: why_now, evidence: evidence)
+                     summary: title, rationale: why_now, evidence: evidence, at: at)
   end
+
+  private
 
   def settle_decision
     (outcome = OUTCOMES[status]) && Decision.settle!(self, outcome)

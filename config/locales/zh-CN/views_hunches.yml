@@ -1,13 +1,5 @@
 zh-CN:
   hunches:
-    activity:
-      title: "Metis 做了什么"
-      older: "更早"
-      last_30: "最近 30 天：%{counts}"
-      see_run: "查看运行"
-      empty:
-        title: "暂无记录"
-        desc: "Metis 主动为你准备、提议或完成的事都会显示在这里，附带原因和你的处理结果。"
     index:
       title: "预感"
       history: "历史"
@@ -83,3 +75,11 @@ zh-CN:
     resume: "恢复 %{title}"
     active: "%{title} 已启用"
     delete_confirm: "停止关注 %{title}？"
+  decisions:
+    index:
+      title: "Metis 做了什么"
+      older: "更早"
+      last_30: "最近 30 天：%{counts}"
+      empty:
+        title: "暂无记录"
+        desc: "Metis 主动为你准备、提议或完成的事都会显示在这里，附带原因和你的处理结果。"

@@ -144,4 +144,47 @@ class DecisionTest < ActiveSupport::TestCase
     standup.destroy!
     assert_equal "rejected", Decision.about(standup).sole.outcome
   end
+
+  test "undo reverses each kind of review write and marks it undone" do
+    created = review_write("uses vim")
+    Decision.sole.undo!
+    assert_not UserMemory.exists?(created.id)
+
+    kept = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact, confidence: :high)
+    kept.changed_by(:review, reason: "moved").update!(content: "lives in Lyon", confidence: :low)
+    Decision.order(:id).last.undo!
+    kept.reload
+    assert_equal "lives in Paris", kept.content
+    assert_equal "high", kept.confidence
+
+    kept.changed_by(:review, reason: "stale").destroy!
+    Decision.order(:id).last.undo!
+    restored = UserMemory.for(@user, @team).sole
+    assert_equal "lives in Paris", restored.content
+
+    assert Decision.where(kind: "memory.write").all?(&:outcome_undone?)
+    assert_equal "user", restored.memory_changes.first.actor
+  end
+
+  test "undo refuses an older change the memory has moved past, and changes nothing" do
+    memory = review_write("uses vim")
+    memory.changed_by(:review, reason: "newer").update!(content: "uses neovim")
+    older = Decision.order(:id).first
+
+    error = assert_raises(Decision::CannotUndo) { older.undo! }
+    assert_match "undo the latest change first", error.message
+    assert_nil older.reload.outcome
+    assert_equal "uses neovim", memory.reload.content
+  end
+
+  test "undo is only offered while the window is open" do
+    review_write
+    decision = Decision.sole
+    assert decision.undoable?
+    assert_equal [ decision ], Decision.undoable.to_a
+
+    decision.update!(undo_until: 1.minute.ago)
+    assert_not decision.undoable?
+    assert_raises(Decision::CannotUndo) { decision.undo! }
+  end
 end

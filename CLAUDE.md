@@ -335,7 +335,9 @@ P4's decision log: each time Metis prepares, proposes or does something on its
 own (a review memory write, a hunch, a skill proposal, a workflow gate) it
 records a `Decision` (team + user; kind from `DecisionKind`, level, why,
 evidence, `subject_gid`), settled later from what the user did: kept, edited,
-rejected, undone or expired. Shown on the Hunches tab's **Activity** view. See
+rejected, undone or expired. The review's memory writes can be undone while
+their window is open (Activity, or the memory page). Shown on the Hunches
+tab's **Activity** view (`DecisionsController`). See
 [`docs/decisions.md`](docs/decisions.md).
 
 ## Conventions

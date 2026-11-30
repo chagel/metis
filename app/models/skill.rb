@@ -43,6 +43,13 @@ class Skill < ApplicationRecord
 
   def proposal? = proposed_by_id.present?
 
+  # Called by whatever creates the proposal, which knows the review run it came from.
+  def log_proposal(conversation: nil, at: Time.current)
+    Decision.record!("skill.publish", subject: self, user: proposed_by, team: team, status: :proposed,
+                     conversation: conversation, rationale: description, at: at,
+                     summary: Decision.summary_for(proposed_by) { I18n.t("decisions.summary.skill", slug: slug) })
+  end
+
   def status
     return "proposed" if proposal?
 

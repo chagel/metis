@@ -1,5 +1,13 @@
 en:
   decisions:
+    see_run: "see the run"
+    undo:
+      button: "Undo"
+      until: "Undo for %{time}"
+      closed: "This can no longer be undone."
+      gone: "What this changed is gone, so there is nothing to undo."
+      superseded: "This memory has changed since; undo the latest change first."
+      reason: "Undid the memory review"
     summary:
       memory: "%{action}: %{content}"
       gate: "%{step} is ready for review in %{run}"

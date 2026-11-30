@@ -78,15 +78,15 @@ Rails.application.routes.draw do
   resources :directions, only: %i[create destroy] do
     member { patch :toggle }
   end
+  resources :decisions, only: :index, path: "hunches/activity" do
+    member { post :undo }
+  end
   resources :hunches, only: :index do
     member do
       patch :useful
       patch :dismiss
     end
-    collection do
-      post :read_my_mind
-      get :activity
-    end
+    collection { post :read_my_mind }
   end
 
   get "/settings", to: redirect("/settings/profile")

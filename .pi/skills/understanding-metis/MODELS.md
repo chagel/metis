@@ -663,13 +663,15 @@ def self.settle_all!(subjects, outcome, in_window: false)
 def self.settle_due!                   # hourly: open past undo_until → kept
 def self.prune!                        # daily: settled, older than RETENTION
 def self.outcome_counts(decisions)
+def undoable?                          # done, unsettled, window open (scope :undoable)
+def undo!                              # undone + subject.undo!, atomically; raises CannotUndo
 ```
 
 `DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window)`,
 `ALL` keyed by kind, `fetch(key)`. Hooks: `MemoryChange` (by review) and
 `Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
-on approve / request changes / reject; `Agent::SkillManager.propose` logs and
-`Skill` settles on enable or delete; `UserMemory` settles review writes on a
+on approve / request changes / reject; `Agent::SkillManager.propose` calls
+`Skill#log_proposal` and `Skill` settles on enable or delete; `UserMemory` settles review writes on a
 user edit or forget inside the window.
 
 ## Direction

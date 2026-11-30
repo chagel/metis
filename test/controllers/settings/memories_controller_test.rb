@@ -26,6 +26,21 @@ class Settings::MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".memory-row:not(.is-inferred) .memory-meta", text: /Correction · you said/
   end
 
+  test "a review change offers Undo while its window is open, and undoing restores the memory" do
+    item = memory(content: "lives in Paris")
+    item.changed_by(:review, reason: "moved").update!(content: "lives in Lyon")
+    decision = Decision.sole
+
+    get memories_path
+    assert_select ".memory-change form[action=?]", undo_decision_path(decision)
+
+    post undo_decision_path(decision)
+    assert_equal "lives in Paris", item.reload.content
+
+    get memories_path
+    assert_select ".memory-change-undo", count: 0
+  end
+
   test "index empty state" do
     get memories_path
     assert_select ".pane-empty"
