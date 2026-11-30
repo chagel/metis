@@ -1,9 +1,11 @@
 # Hunches
 
 A **hunch** is a guess at what a user will need soon, with the work already
-done: a draft, a research summary, a review, a plan. Metis forms hunches on
-its own each morning from the user's **directions**, goal memories and
-commitment memories, and puts them on the **Hunches** page (`/hunches`),
+done: meeting prep, a draft reply, a research summary, a review, a plan.
+Metis forms hunches on its own each morning by working out where the user is
+heading: from their memories, recent chats, the connectors its routine is
+granted (calendar, email, issues, docs) and their **directions**, and puts
+them on the **Hunches** page (`/hunches`),
 where the user continues each in chat, marks it useful, or dismisses it. Those outcomes are the
 measure of whether Metis is one step ahead. This is P3 slice 1 (issue #246).
 
@@ -28,18 +30,28 @@ marked `trigger_config["purpose"] = "foresight"`, created with the user's
 first direction, firing daily at 06:00 in the user's zone. Its prompt has
 the agent:
 
-1. read the directions (`metis_list_directions`) and the goal and
-   commitment memories already in its context;
-2. research each active direction and record its view and open questions
-   (`metis_update_direction`), looking for evidence against the current view
-   too;
-3. do the work for at most `Hunch::MAX_PER_RUN` (3) things the user will
-   probably need, recording each with `metis_record_hunch`. Every hunch names
-   its origin: a `direction_id`, or a `memory_id` of a goal or commitment;
-   the host refuses one with neither.
+1. call `metis_list_directions`: the directions, the hunches already waiting
+   (`ready_hunches`) and the titles of the user's chats from the last two
+   weeks (`recent_chats`, `Conversation.recent_chat_titles`); its memories are
+   already in context;
+2. read what its granted connectors reach for the next few days (calendar,
+   email, issues, docs) and, with the memories and recent chats, work out
+   where the user is heading, including things no direction covers;
+3. research each active direction and record its view, open questions and
+   whether it found anything new (`metis_update_direction`), looking for
+   evidence against the current view too;
+4. do the work for at most `Hunch::MAX_PER_RUN` (3) things the user will
+   probably need, recording each with `metis_record_hunch`. A hunch needs
+   evidence (the event, thread, issue or page); it links a `direction_id` or a
+   goal or commitment `memory_id` when one prompted it.
 
-`Routine#fire_scheduled!` skips a night with no active directions and no
-goal or commitment memories (`Foresight.activity?`). **Read my mind** on the
+Directions are for the outside world the user wants watched, which isn't in
+their data; inference covers what is. Connector access is exactly what the
+routine is granted on its form: no grant, no connector.
+
+`Routine#fire_scheduled!` skips a night with nothing to read: no granted
+connectors, no active directions and no goal or commitment memories
+(`Foresight.activity?`). **Read my mind** on the
 Hunches page fires it immediately.
 
 **Due dates.** A commitment or goal can carry `due_on` (the memory tools'

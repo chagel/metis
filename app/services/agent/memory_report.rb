@@ -80,10 +80,7 @@ module Agent
 
     # Older than the window too: a task asked once a day only shows as
     # recurring across several nights.
-    def conversation_titles
-      Conversation.chats.where(user: @user, team: @team, created_at: HISTORY.ago..).where.not(title: [ nil, "" ])
-                  .order(created_at: :desc).limit(LIST_CAP).pluck(:title)
-    end
+    def conversation_titles = Conversation.recent_chat_titles(@user, @team, since: HISTORY.ago, limit: LIST_CAP)
 
     def deletions
       @deletions ||= Membership.find_by(user: @user, team: @team)&.memory_deletions_since(@since) || {}

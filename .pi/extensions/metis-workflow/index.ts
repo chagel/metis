@@ -814,7 +814,8 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     label: "List Directions",
     description:
       "The directions the operator asked you to follow, each with its brief, status, your current view, " +
-      "open questions, quiet_runs and when it was last explored; and ready_hunches, the hunches waiting for them.",
+      "open questions, quiet_runs and when it was last explored; ready_hunches, the hunches waiting for them; " +
+      "and recent_chats, the titles of their chats from the last two weeks.",
     promptSnippet: "List the operator's directions",
     promptGuidelines: [
       "Use metis_list_directions during a foresight run, or when the operator asks what you're following for them.",
@@ -823,7 +824,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
 
     async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
       return hostWrite(ctx, "list_directions", {}, (r) =>
-        JSON.stringify({ directions: r.directions, ready_hunches: r.ready_hunches }, null, 2),
+        JSON.stringify({ directions: r.directions, ready_hunches: r.ready_hunches, recent_chats: r.recent_chats }, null, 2),
       );
     },
   });
@@ -913,8 +914,8 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
       ),
       impact: literals(["medium", "high"], { description: "How much it should help." }),
       confidence: literals(["low", "medium", "high"], { description: "How sure you are they'll need it." }),
-      direction_id: Type.Optional(Type.Number({ description: "The direction it came from. Pass this or memory_id." })),
-      memory_id: Type.Optional(Type.Number({ description: "The goal or commitment memory it came from. Pass this or direction_id." })),
+      direction_id: Type.Optional(Type.Number({ description: "The direction that prompted it, if one did." })),
+      memory_id: Type.Optional(Type.Number({ description: "The goal or commitment memory that prompted it, if one did." })),
       action: Type.Optional(
         Type.Object(
           {

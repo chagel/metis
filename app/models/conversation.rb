@@ -46,6 +46,7 @@ class Conversation < ApplicationRecord
   # (_convo.html.erb): a workflow run, else a routine fire, else a plain
   # chat. Used by the sidebar's kind filter.
   scope :chats, -> { where(routine_id: nil).where.missing(:workflow_run) }
+
   # Runs of a purpose routine (Foresight, MemoryReview), kept after the
   # routine itself is deleted.
   scope :purpose_runs, ->(purpose) { where("conversations.settings->>'purpose' = ?", purpose) }
@@ -84,6 +85,12 @@ class Conversation < ApplicationRecord
              user: { avatar_attachment: :blob },
              senders: { avatar_attachment: :blob })
   }
+
+  # What a user has been asking about lately, newest first: a signal of where they're heading.
+  def self.recent_chat_titles(user, team, since:, limit: 50)
+    chats.where(user: user, team: team, created_at: since..).where.not(title: [ nil, "" ])
+         .order(created_at: :desc).limit(limit).pluck(:title)
+  end
 
   # Matching only — compose onto an already-authorized relation.
   def self.title_matching(query)
