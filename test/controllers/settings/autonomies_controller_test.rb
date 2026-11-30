@@ -40,11 +40,27 @@ class Settings::AutonomiesControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select ".autonomy-card", text: /suggested 5 changes in a row/
-    assert_select ".autonomy-card form[action=?] button", promote_autonomy_path(autonomy), text: "Yes"
+    assert_select ".autonomy-card form[action=?] button", accept_autonomy_path(autonomy), text: "Yes"
 
-    post promote_autonomy_path(autonomy), headers: { "HTTP_REFERER" => root_url }
+    post accept_autonomy_path(autonomy), headers: { "HTTP_REFERER" => root_url }
     assert_equal "act_with_undo", autonomy.reload.level
     follow_redirect!
     assert_select ".autonomy-card", count: 0
+  end
+
+  test "Yes on a card whose offer has lapsed since it was shown changes nothing" do
+    autonomy = Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose, streak: 5)
+    get root_path
+    assert_select ".autonomy-card"
+
+    Autonomy.find(autonomy.id).update!(streak: 0)
+    post accept_autonomy_path(autonomy), headers: { "HTTP_REFERER" => root_url }
+
+    assert_equal "That offer no longer stands, so nothing changed.", flash[:alert]
+    assert_equal "propose", autonomy.reload.level
+
+    autonomy.update!(streak: 5, snoozed_until: 1.day.from_now)
+    post accept_autonomy_path(autonomy)
+    assert_equal "propose", autonomy.reload.level
   end
 end

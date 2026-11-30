@@ -10,6 +10,8 @@ en:
     autonomies:
       promote:
         notice: "%{kind} moved up."
+      accept:
+        stale: "That offer no longer stands, so nothing changed."
       lower:
         notice: "%{kind} moved down."
       snooze:

@@ -10,6 +10,8 @@
     autonomies:
       promote:
         notice: "%{kind}已升一级。"
+      accept:
+        stale: "这个提议已失效，没有做任何改动。"
       lower:
         notice: "%{kind}已降一级。"
       snooze:

@@ -60,6 +60,8 @@ class Autonomy < ApplicationRecord
   def promotable? = info.climbs? && streak >= info.streak && can_promote? && !snoozed_until&.future?
 
   def promote! = (update!(level: level_value + 1, streak: 0, snoozed_until: nil, changed_at: Time.current) if can_promote?)
+  # The home card's Yes: only while the offer still stands, unlike settings' Move up.
+  def accept! = with_lock { promotable? && promote! }
   def lower! = (update!(level: level_value - 1, streak: 0, changed_at: Time.current) if can_lower?)
   def snooze! = update!(snoozed_until: SNOOZE.from_now)
   def never! = update!(cap: level)

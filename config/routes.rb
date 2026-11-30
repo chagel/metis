@@ -115,6 +115,7 @@ Rails.application.routes.draw do
     resources :autonomies, path: "autonomy", only: :index, controller: "settings/autonomies" do
       member do
         post :promote
+        post :accept
         post :lower
         post :snooze
         post :never

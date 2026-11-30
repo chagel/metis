@@ -184,8 +184,8 @@ module Agent
     def review_suggests_line
       return unless MemoryReview.suggesting?(@conversation)
 
-      "- This review suggests rather than changes: the operator undid a recent change, so " \
-        "remember, update and forget return \"suggested\" and wait for them to apply each."
+      "- This review suggests rather than changes: remember, update and forget return " \
+        "\"suggested\" and wait for the operator to apply each."
     end
 
     # Warm eviction reclaimed workspace/ but kept sessions/ — pi still has
