@@ -734,7 +734,7 @@ MAX_PER_RUN = 3
 TTL = 14.days
 enum :impact,     { low: 0, medium: 1, high: 2 }, prefix: true  # not "value": clashes with Relation.values
 enum :confidence, { low: 0, medium: 1, high: 2 }, prefix: true
-enum :status,     { ready: 0, used: 1, dismissed: 2, expired: 3 }
+enum :status,     { ready: 0, used: 1, dismissed: 2, expired: 3, set_aside: 4 }  # set_aside: Metis's tidying, outside the measures
 belongs_to :team
 belongs_to :user
 belongs_to :direction, optional: true                         # FK nullify
@@ -754,7 +754,7 @@ def self.outcome_stats(user, team)    # + cost_per_used over every foresight run
 def use!                      # Useful, or the first message of a chat continued from it
 def dismiss!(reason = nil)
 def self.apply_suggestion!(decision)  # a hunch.dismiss suggestion: set_aside! if still ready
-def set_aside!(reason)                # Metis takes it off the list: expired, own decision settled expired
+def set_aside!(reason)                # Metis takes it off the list: set_aside, own decision settled expired
 def undo!                             # Decision#undo! of a set-aside: ready again, own decision reopened
 def log_kind                          # its own decision's kind: action kind, else hunch.prepare
 def proposal?                 # has an action

@@ -199,7 +199,7 @@ module Agent
       hunch = ready_hunch
 
       assert_equal "set_aside", call(:dismiss, "id" => hunch.id, "reason" => "Done already")[:action]
-      assert hunch.reload.expired?
+      assert hunch.reload.set_aside?
       assert_equal "Done already", hunch.dismiss_reason
       assert_equal "expired", Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
 

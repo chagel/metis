@@ -44,6 +44,7 @@ zh-CN:
         used: "已使用"
         dismissed: "已忽略"
         expired: "已过期"
+        set_aside: "已搁置"
       reasons:
         not_relevant: "不相关"
         already_done: "已经做了"

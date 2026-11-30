@@ -302,7 +302,7 @@ class DecisionTest < ActiveSupport::TestCase
     hunch = Hunch.create!(user: @user, team: @team, title: "t", body: "b", evidence: [])
     tidy_suggestion(hunch).apply!
 
-    assert hunch.reload.expired?
+    assert hunch.reload.set_aside?
     assert_equal "expired", Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
     assert_raises(Decision::CannotApply) { tidy_suggestion(hunch).apply! }
   end

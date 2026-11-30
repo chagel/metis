@@ -112,4 +112,18 @@ class HunchTest < ActiveSupport::TestCase
     assert item.reload.ready?
     assert_equal 0, WorkflowRun.count
   end
+
+  test "Metis setting a hunch aside, and undoing that, leaves the hunch measures unchanged" do
+    hunch(status: :used)
+    stale = hunch(title: "Stale")
+    before = Hunch.outcome_counts(Hunch.for(@user, @team))
+
+    stale.set_aside!("Done already")
+    assert_equal before, Hunch.outcome_counts(Hunch.for(@user, @team))
+    assert_equal 0, Agent::MemoryReport.new(@user, @team, since: 1.day.ago).to_h[:hunches_expired]
+
+    stale.undo!
+    assert stale.reload.ready?
+    assert_equal before, Hunch.outcome_counts(Hunch.for(@user, @team))
+  end
 end

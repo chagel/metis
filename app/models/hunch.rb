@@ -11,7 +11,7 @@ class Hunch < ApplicationRecord
 
   enum :impact,     { low: 0, medium: 1, high: 2 }, prefix: true
   enum :confidence, { low: 0, medium: 1, high: 2 }, prefix: true
-  enum :status,     { ready: 0, used: 1, dismissed: 2, expired: 3 }
+  enum :status,     { ready: 0, used: 1, dismissed: 2, expired: 3, set_aside: 4 }
 
   belongs_to :team
   belongs_to :user
@@ -60,7 +60,7 @@ class Hunch < ApplicationRecord
 
   # Decided outcomes of these hunches and the share used.
   def self.outcome_counts(hunches)
-    counts = hunches.where.not(status: :ready).group(:status).count
+    counts = hunches.where(status: %i[used dismissed expired]).group(:status).count
     decided = counts.values.sum
     used = counts.fetch("used", 0)
     { used: used, dismissed: counts.fetch("dismissed", 0), expired: counts.fetch("expired", 0),
@@ -109,17 +109,17 @@ class Hunch < ApplicationRecord
     hunch.set_aside!(decision.rationale)
   end
 
-  # Metis taking an outdated hunch off the list: it counts for nothing, like one left to expire.
+  # Metis taking an outdated hunch off the list: not an outcome, so the hunch measures leave it out.
   def set_aside!(reason)
     transaction do
-      update!(status: :expired, dismiss_reason: reason, outcome_at: Time.current)
+      update!(status: :set_aside, dismiss_reason: reason, outcome_at: Time.current)
       Decision.settle!(self, :expired, kind: log_kind)
     end
   end
 
   # Reverses Metis setting it aside (Decision#undo!): ready again, its own decision reopened.
   def undo!
-    raise Decision::CannotUndo, I18n.t("decisions.undo.not_set_aside") unless expired?
+    raise Decision::CannotUndo, I18n.t("decisions.undo.not_set_aside") unless set_aside?
 
     update!(status: :ready, dismiss_reason: nil, outcome_at: nil)
     Decision.where(kind: log_kind).about(self).update_all(outcome: nil, outcome_at: nil, updated_at: Time.current)

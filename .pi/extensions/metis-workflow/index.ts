@@ -814,7 +814,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     label: "List Directions",
     description:
       "The directions the operator asked you to follow, each with its brief, status, your current view, " +
-      "open questions and when it was last explored.",
+      "open questions, quiet_runs and when it was last explored; and ready_hunches, the hunches waiting for them.",
     promptSnippet: "List the operator's directions",
     promptGuidelines: [
       "Use metis_list_directions during a foresight run, or when the operator asks what you're following for them.",
@@ -822,7 +822,9 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     parameters: Type.Object({}),
 
     async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
-      return hostWrite(ctx, "list_directions", {}, (r) => JSON.stringify(r.directions, null, 2));
+      return hostWrite(ctx, "list_directions", {}, (r) =>
+        JSON.stringify({ directions: r.directions, ready_hunches: r.ready_hunches }, null, 2),
+      );
     },
   });
 

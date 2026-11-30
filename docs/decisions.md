@@ -18,7 +18,7 @@ it starts at, and its window (risk tiers arrive with promotion, slice 4):
 | `skill.publish` | The review proposes a skill (`metis_propose_skill`) | propose | Enabled = kept; deleted = rejected |
 | `workflow.gate` | A step parks at an approval gate | propose | Approve = kept, request changes = edited, reject = rejected |
 | `workflow.start` | Foresight records a hunch with a workflow to start (logged instead of `hunch.prepare`) | propose | Do it = kept, continued in chat = edited, dismissed = rejected, expired = expired |
-| `hunch.dismiss` | Foresight sets aside, or suggests setting aside, a ready hunch that's outdated or done (`metis_dismiss_hunch`) | propose (climbs to act with undo), 1-day window | Set aside = kept, Keep = rejected, past the window = expired; once acting, Undo = undone (the hunch is ready again and its own decision reopens) |
+| `hunch.dismiss` | Foresight sets aside, or suggests setting aside, a ready hunch that's outdated or done (`metis_dismiss_hunch`) | propose (climbs to act with undo), 1-day window | Set aside = kept, Keep = rejected, past the window = expired; once acting, Undo = undone (the hunch is ready again and its own decision reopens). A set-aside hunch is `set_aside`, outside the hunch measures |
 | `direction.pause` | Foresight pauses, or suggests pausing, a direction that keeps finding nothing (`metis_pause_direction`) | propose (climbs to act with undo), 1-day window | Apply = kept, Dismiss = rejected, past the window = expired; once acting, resuming it within the window (or Undo) = undone |
 
 Levels: `prepare`, `propose`, `act_with_undo`, `act_silently`. Status:
