@@ -68,6 +68,20 @@ impact, not likelihood.
 - **COMMENT**: no P1, at least one open P2.
 - **APPROVE**: only P3s or nothing. List the P3s as non-blocking notes.
 
+Exception: findings on changes to this skill never set the verdict (see Recusal).
+
+## Recusal
+
+A change to this skill (`.pi/skills/reviewing-code/`) changes the rules you
+review by, so you don't decide it. Review it and post your findings as usual,
+but they never set the verdict, whatever their severity:
+
+- A PR that only changes this skill: submit **COMMENT**, never
+  REQUEST_CHANGES or APPROVE, and say in the summary that the maintainer
+  decides.
+- A PR that also changes other files: set the verdict from those files'
+  findings alone.
+
 ## Verdict Authority
 
 The verdict is set by the **most severe unresolved finding** — not an
