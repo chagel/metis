@@ -1,0 +1,7 @@
+<% if (changes = decision.params.to_h["changes"]).present? %>
+  <ul class="decision-changes">
+    <% changes.each do |field, (from, to)| %>
+      <li><%= UserMemory.human_attribute_name(field) %>: <%= from.presence || t("decisions.apply.none") %> → <strong><%= to.presence || t("decisions.apply.none") %></strong></li>
+    <% end %>
+  </ul>
+<% end %>

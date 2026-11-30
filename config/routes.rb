@@ -79,7 +79,11 @@ Rails.application.routes.draw do
     member { patch :toggle }
   end
   resources :decisions, only: :index, path: "hunches/activity" do
-    member { post :undo }
+    member do
+      post :undo
+      post :apply
+      post :dismiss
+    end
   end
   resources :hunches, only: :index do
     member do

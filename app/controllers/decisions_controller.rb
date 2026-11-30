@@ -22,6 +22,20 @@ class DecisionsController < ApplicationController
     redirect_back fallback_location: decisions_path, alert: e.message
   end
 
+  def apply
+    decisions.find(params[:id]).apply!
+    redirect_back fallback_location: decisions_path, notice: t("flash.decisions.apply.notice")
+  rescue Decision::CannotApply => e
+    redirect_back fallback_location: decisions_path, alert: e.message
+  end
+
+  def dismiss
+    decisions.find(params[:id]).dismiss!
+    redirect_back fallback_location: decisions_path, notice: t("flash.decisions.dismiss.notice")
+  rescue Decision::CannotApply => e
+    redirect_back fallback_location: decisions_path, alert: e.message
+  end
+
   private
 
   def decisions = Decision.for(current_user, current_team)

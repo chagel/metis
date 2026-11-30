@@ -337,7 +337,9 @@ records a `Decision` (team + user; kind from `DecisionKind`, level, why,
 evidence, `subject_gid`), settled later from what the user did: kept, edited,
 rejected, undone or expired. The review's memory writes can be undone while
 their window is open (Activity, or the memory page). A hunch can carry a
-workflow to start (`workflow.start`), shown with **Do it**. Shown on the Hunches
+workflow to start (`workflow.start`), shown with **Do it**. Each kind has a
+level per user (`Autonomy`): an undo or reject drops an acting kind a level,
+and the review at propose suggests memory changes the user applies. Shown on the Hunches
 tab's **Activity** view (`DecisionsController`). See
 [`docs/decisions.md`](docs/decisions.md).
 

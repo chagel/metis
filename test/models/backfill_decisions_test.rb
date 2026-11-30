@@ -1,5 +1,5 @@
 require "test_helper"
-require Rails.root.join("db/migrate/20261129030000_backfill_decisions")
+require Rails.root.join("db/migrate/20261130030000_backfill_decisions_on_current_schema")
 
 class BackfillDecisionsTest < ActiveSupport::TestCase
   setup do
@@ -7,7 +7,7 @@ class BackfillDecisionsTest < ActiveSupport::TestCase
     @team = @user.personal_team
   end
 
-  def backfill = BackfillDecisions.new.tap { it.verbose = false }.up
+  def backfill = BackfillDecisionsOnCurrentSchema.new.tap { it.verbose = false }.up
 
   test "logs past hunches, review writes and gates with the outcomes they show, once" do
     used = Hunch.create!(user: @user, team: @team, title: "Used", body: "x", created_at: 3.days.ago)

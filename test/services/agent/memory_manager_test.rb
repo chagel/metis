@@ -207,5 +207,54 @@ module Agent
       assert_nil UserMemory.find(result[:id]).due_on
       assert_equal %w[2026-12-04], MemoryChange.for(@user, @team).updated.map { it.before["due_on"] }.compact
     end
+
+    test "once an undo drops memory writes to propose, the review suggests changes instead of making them" do
+      kept = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact)
+      Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+      review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+
+      added = Agent::MemoryManager.remember(review, "content" => "likes tea", "kind" => "preference", "reason" => "said so")
+      changed = Agent::MemoryManager.update(review, "id" => kept.id, "content" => "lives in Lyon")
+      gone = Agent::MemoryManager.forget(review, "id" => kept.id)
+
+      assert_equal %w[suggested suggested suggested], [ added, changed, gone ].map { it[:action] }
+      assert_equal [ "lives in Paris" ], UserMemory.for(@user, @team).pluck(:content)
+      suggestions = Decision.suggested.order(:id)
+      assert_equal %w[created updated forgotten], suggestions.map { it.params["op"] }
+      assert_equal [ "lives in Paris", "lives in Lyon" ], suggestions.second.params["changes"]["content"]
+      assert suggestions.all? { it.propose? && it.suggestion_open? }
+
+      assert_equal "remembered", remember("content" => "uses vim", "kind" => "fact")[:action]
+    end
+
+    test "a suggestion pins the memory as first read, so an edit landing before it's saved makes Apply refuse" do
+      memory = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact)
+      Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+      review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+      edit_mid_suggestion = lambda do |*|
+        UserMemory.find(memory.id).edit_by_user(content: "lives in Rome")
+        false
+      end
+
+      with_stub(Autonomy, :acts?, edit_mid_suggestion) { Agent::MemoryManager.forget(review, "id" => memory.id) }
+
+      assert_raises(Decision::CannotApply) { Decision.suggested.sole.apply! }
+      assert_equal "lives in Rome", memory.reload.content
+    end
+
+    test "a suggested edit records only the fields it changes, and Apply changes only those" do
+      memory = UserMemory.create!(user: @user, team: @team, content: "renew the lease", kind: :commitment, due_on: Date.new(2026, 12, 3))
+      Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+      review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+
+      Agent::MemoryManager.update(review, "id" => memory.id, "due" => "")
+
+      decision = Decision.suggested.sole
+      assert_equal({ "due_on" => [ "2026-12-03", nil ] }, decision.params["changes"])
+      memory.update_columns(confidence: UserMemory.confidences[:high])
+      decision.apply!
+      assert_nil memory.reload.due_on
+      assert memory.confidence_high?
+    end
   end
 end

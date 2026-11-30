@@ -9,6 +9,7 @@ class Settings::MemoriesController < ApplicationController
     @last_review = MemoryReview.last_run_for(current_user, current_team)
     @proposals = current_team.skills.proposals_of(current_user).count
     @forgotten = MemoryChange.for(current_user, current_team).forgotten.recent.includes(:conversation).limit(20).load
+    @suggestions = Decision.for(current_user, current_team).suggested.where(kind: "memory.write").newest_first
     @undoable = Decision.for(current_user, current_team).undoable.where(kind: "memory.write")
                         .index_by { GlobalID.parse(it.subject_gid).model_id.to_i }
     week = Agent::MemoryReport.new(current_user, current_team, since: 1.week.ago)

@@ -4,6 +4,7 @@ class Decision < ApplicationRecord
   RETENTION = 90.days
 
   class CannotUndo < StandardError; end
+  class CannotApply < StandardError; end
 
   enum :level, DecisionKind::LEVELS
   enum :status, { proposed: 0, done: 1 }
@@ -13,7 +14,8 @@ class Decision < ApplicationRecord
   belongs_to :user
   belongs_to :conversation, optional: true
 
-  encrypts :summary, :rationale
+  serialize :params, coder: JSON
+  encrypts :summary, :rationale, :params
 
   validates :kind, inclusion: { in: DecisionKind::ALL.keys }
   validates :summary, :subject_gid, presence: true
@@ -24,15 +26,19 @@ class Decision < ApplicationRecord
   scope :settled, -> { where.not(outcome: nil) }
   scope :about, ->(subject) { where(subject_gid: subject.to_global_id.to_s) }
   scope :undoable, -> { done.open.where(undo_until: Time.current..) }
+  scope :suggested, -> { proposed.open.where.not(params: nil).where(undo_until: Time.current..) }
+
+  after_update_commit -> { Autonomy.tally!(self) }, if: -> { saved_change_to_outcome? && outcome && !outcome_expired? }
 
   # Logging never breaks the action it records: record and settle report and go on.
+  # A kind's window is how long an action can be undone, or a suggestion applied.
   def self.record!(kind, subject:, user:, team:, summary:, status: :done, rationale: nil, evidence: [], conversation: nil,
-                   at: Time.current)
-    info = DecisionKind.fetch(kind)
-    create!(kind: kind, level: info.start, status: status, subject_gid: subject.to_global_id.to_s,
+                   params: nil, at: Time.current)
+    window = DecisionKind.fetch(kind).window
+    create!(kind: kind, level: Autonomy.level_for(user, team, kind), status: status, subject_gid: subject.to_global_id.to_s,
             user: user, team: team, conversation: conversation, summary: summary.to_s.truncate(300),
-            rationale: rationale.presence, evidence: Array(evidence), decided_at: at,
-            undo_until: (at + info.window if info.window && status.to_sym == :done))
+            rationale: rationale.presence, evidence: Array(evidence), params: params, decided_at: at,
+            undo_until: (at + window if window))
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
     nil
@@ -52,17 +58,18 @@ class Decision < ApplicationRecord
   def self.settle_all!(subjects, outcome, in_window: false)
     scope = open.where(subject_gid: subjects.map { it.to_global_id.to_s })
     scope = scope.where(undo_until: Time.current..) if in_window
-    scope.update_all(outcome: outcomes.fetch(outcome), outcome_at: Time.current, updated_at: Time.current)
+    scope.find_each { it.update!(outcome: outcome, outcome_at: Time.current) }
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
     nil
   end
 
   # Run hourly (config/recurring.yml). An edit or undo settles as it happens (UserMemory), so an
-  # action still open when its window has passed was kept.
+  # action still open when its window has passed was kept; a suggestion left that long expired.
   def self.settle_due!
-    open.where(undo_until: ..Time.current)
-        .update_all(outcome: outcomes[:accepted_unchanged], outcome_at: Time.current, updated_at: Time.current)
+    open.where(undo_until: ..Time.current).find_each do
+      it.update!(outcome: it.done? ? :accepted_unchanged : :expired, outcome_at: Time.current)
+    end
   end
 
   def self.prune! = settled.where(decided_at: ...RETENTION.ago).delete_all
@@ -86,5 +93,25 @@ class Decision < ApplicationRecord
     end
   rescue ActiveRecord::RecordInvalid => e
     raise CannotUndo, e.record.errors.full_messages.to_sentence
+  end
+
+  def suggestion_open? = proposed? && outcome.nil? && params.present? && undo_until&.future?
+
+  # Only memory writes are suggested so far.
+  def apply! = answer!(:accepted_unchanged) { UserMemory.apply_suggestion!(self) }
+  def dismiss! = answer!(:rejected)
+
+  private
+
+  def answer!(outcome)
+    transaction do
+      lock!
+      raise CannotApply, I18n.t("decisions.apply.closed") unless suggestion_open?
+
+      update!(outcome: outcome, outcome_at: Time.current)
+      yield if block_given?
+    end
+  rescue ActiveRecord::RecordInvalid => e
+    raise CannotApply, e.record.errors.full_messages.to_sentence
   end
 end

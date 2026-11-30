@@ -651,20 +651,40 @@ enum :outcome, { accepted_unchanged: 0, accepted_edited: 1, rejected: 2, undone:
 belongs_to :team
 belongs_to :user
 belongs_to :conversation, optional: true   # the run that decided it; FK nullify
-encrypts :summary, :rationale
-# kind (DecisionKind key: memory.write / hunch.prepare / skill.publish / workflow.gate),
+serialize :params, coder: JSON
+encrypts :summary, :rationale, :params   # params: what a suggestion would do ({ op: created|updated|forgotten, memory_id, change_id, attrs | changes: { field => [from, to] } })
+# kind (DecisionKind key: memory.write / hunch.prepare / skill.publish / workflow.gate / workflow.start),
 # evidence (jsonb [{ title, url }]), subject_gid (GlobalID, not a polymorphic owner),
-# decided_at, undo_until (end of an act-with-undo window), outcome_at
+# decided_at, undo_until (end of the kind's window: undo an action, apply a suggestion), outcome_at
+# level: the kind's level when decided (Autonomy.level_for)
 scope :for, :newest_first, :open, :settled, :about   # about(subject) by GlobalID
+scope :suggested                       # proposed, open, with params
+after_update_commit                    # outcome set → Autonomy.tally!
 def self.record!(kind, subject:, user:, team:, summary:, status: :done, ...)  # never raises
 def self.summary_for(user, &)          # the user's language, not the job's
 def self.settle!(subject, outcome)     # the latest open decision about it; never raises
 def self.settle_all!(subjects, outcome, in_window: false)
-def self.settle_due!                   # hourly: open past undo_until → kept
+def self.settle_due!                   # hourly: open past undo_until → kept (a suggestion → expired)
 def self.prune!                        # daily: settled, older than RETENTION
 def self.outcome_counts(decisions)
 def undoable?                          # done, unsettled, window open (scope :undoable)
 def undo!                              # undone + subject.undo!, atomically; raises CannotUndo
+def suggestion_open?
+def apply! / dismiss!                  # a suggestion: UserMemory.apply_suggestion! (kept) / rejected; raise CannotApply
+```
+
+## Autonomy
+
+How far a user lets Metis act on one kind in one team (`docs/decisions.md`).
+
+```ruby
+enum :level, DecisionKind::LEVELS
+belongs_to :team                       # FK cascade
+belongs_to :user                       # FK cascade
+# kind (unique per team + user), streak (kept outcomes in a row at this level), changed_at
+def self.level_for(user, team, kind)   # no row = DecisionKind start
+def self.acts?(user, team, kind)       # level is act_with_undo or above
+def self.tally!(decision)              # kept +1, edited 0; undone/rejected at an acting level drops one level
 ```
 
 `DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window)`,

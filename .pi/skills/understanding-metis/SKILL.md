@@ -322,7 +322,11 @@ Metis prepares, proposes or does something on its own it records a
 `Decision` (team + user): a review memory write (`memory.write`, act with
 undo, 1-day window), a hunch (`hunch.prepare`), a skill proposal
 (`skill.publish`), a workflow gate (`workflow.gate`, propose) or a hunch
-proposing a workflow start (`workflow.start`, propose). Kinds live in
+proposing a workflow start (`workflow.start`, propose). Each kind's level is
+per user and team (`Autonomy`, default the kind's start): kept outcomes build
+a streak, an undo or reject at an acting level drops the kind one level. With
+`memory.write` at propose the review's memory tools suggest instead of
+writing; the user applies or dismisses each on the memory page or Activity. Kinds live in
 code (`DecisionKind`: starting level and window). A decision settles into an
 outcome from what the user did: kept, edited, rejected, undone or expired. A
 user edit or forget of a review write inside its window settles it at once;

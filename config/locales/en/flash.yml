@@ -3,6 +3,10 @@ en:
     decisions:
       undo:
         notice: "Undone."
+      apply:
+        notice: "Applied."
+      dismiss:
+        notice: "Dismissed."
     authorization:
       not_team_admin: "You don't have permission to manage this team."
       not_team_owner: "Only the team owner can do that."

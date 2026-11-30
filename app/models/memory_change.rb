@@ -33,12 +33,15 @@ class MemoryChange < ApplicationRecord
 
   def self.prune! = where(created_at: ...RETENTION.ago).delete_all
 
-  def log_decision(at: Time.current)
-    summary = Decision.summary_for(user) do
-      I18n.t("decisions.summary.memory", action: I18n.t("settings.memories.change.actions.#{action}"), content: (after || before).to_h["content"])
+  def self.summary(user, action, content)
+    Decision.summary_for(user) do
+      I18n.t("decisions.summary.memory", action: I18n.t("settings.memories.change.actions.#{action}"), content: content)
     end
+  end
+
+  def log_decision(at: Time.current)
     Decision.record!("memory.write", subject: self, user: user, team: team, conversation: conversation, rationale: reason,
-                     summary: summary, at: at)
+                     summary: self.class.summary(user, action, (after || before).to_h["content"]), at: at)
   end
 
   # Reverses this review change on the user's behalf (Decision#undo!).

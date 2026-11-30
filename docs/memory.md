@@ -126,8 +126,10 @@ and the agent's one-line `reason` (the memory tools take an optional
 `reason`). Rows outlive a forgotten memory and are pruned after 90 days
 (`MemoryChange.prune!`, daily). On the memory page each memory lists its own
 revisions (the history icon), forgotten ones sit under "Recently forgotten",
-and the status line links a waiting skill proposal. There's no
-undo yet; the snapshots are what one would restore.
+and the status line links a waiting skill proposal. A review change can be
+undone for a day, and after an undo the review suggests changes instead of
+making them, listed above the memories with Apply / Dismiss
+(`docs/decisions.md`).
 
 **Skill proposals.** When the conversation titles show a task coming back,
 the review may call `metis_propose_skill` (HostBridge `propose_skill`, allowed
@@ -141,5 +143,5 @@ proposal (`Skill.upsert_from_files`).
 
 ## Not yet
 
-Undo for memory changes, and a general decision log with levels (P4, the
-decision ladder).
+Promotion back to acting after a run of applied suggestions (P4 slice 4,
+the promotion card).
