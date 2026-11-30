@@ -322,8 +322,11 @@ undo, 1-day window), a hunch (`hunch.prepare`), a skill proposal
 code (`DecisionKind`: starting level and window). A decision settles into an
 outcome from what the user did: kept, edited, rejected, undone or expired. A
 user edit or forget of a review write inside its window settles it at once;
-`Decision.settle_due!` (hourly) marks the rest kept. Shown on the Hunches
-tab's **Activity** view (`/hunches/activity`).
+`Decision.settle_due!` (hourly) marks the rest kept. While the window is
+open the user can **Undo** a review write (Activity or the memory page):
+`Decision#undo!` marks it undone and `MemoryChange#undo!` reverses it.
+Shown on the Hunches tab's **Activity** view (`/hunches/activity`,
+`DecisionsController`).
 
 ## Credentials & connectors
 

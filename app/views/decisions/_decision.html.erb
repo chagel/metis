@@ -1,0 +1,24 @@
+<article class="hunch decision" id="<%= dom_id(decision) %>">
+  <header class="hunch-head">
+    <h2 class="hunch-title"><%= decision.summary %></h2>
+    <span class="badge <%= "badge-strong" if decision.proposed? && !decision.outcome %>">
+      <%= decision.outcome ? t("decisions.outcomes.#{decision.outcome}") : t("decisions.open.#{decision.status}") %>
+    </span>
+  </header>
+  <p class="hunch-meta routine-meta">
+    <span><%= t("decisions.kinds.#{decision.kind}") %></span>
+    <span><%= t("decisions.levels.#{decision.level}") %></span>
+    <span><%= t("hunches.hunch.age", time: time_ago_in_words(decision.decided_at)) %></span>
+    <% if decision.conversation %>
+      <span><%= link_to t("decisions.see_run"), conversation_path(decision.conversation), class: "hunch-source", data: { turbo_frame: "_top" } %></span>
+    <% end %>
+  </p>
+  <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
+  <%= render "hunches/sources", evidence: decision.evidence %>
+  <% if decision.undoable? %>
+    <footer class="hunch-actions">
+      <%= render "decisions/undo", decision: decision %>
+      <span class="hunch-meta"><%= t("decisions.undo.until", time: distance_of_time_in_words_to_now(decision.undo_until)) %></span>
+    </footer>
+  <% end %>
+</article>

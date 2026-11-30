@@ -22,4 +22,7 @@
   <% if change.reason.present? %>
     <p class="memory-change-reason"><%= change.reason %></p>
   <% end %>
+  <% if (decision = @undoable.to_h[change.id]) %>
+    <%= render "decisions/undo", decision: decision, class: "memory-change-undo" %>
+  <% end %>
 </li>

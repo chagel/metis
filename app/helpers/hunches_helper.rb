@@ -1,4 +1,7 @@
 module HunchesHelper
+  # Overridden by controllers that include HunchesNav.
+  def hunches_tab? = false
+
   # The Hunches tab's badge: how many are waiting.
   def ready_hunches_count
     @ready_hunches_count ||= @ready_counts&.values&.sum || Hunch.for(current_user, current_team).ready.count

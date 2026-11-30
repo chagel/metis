@@ -144,4 +144,74 @@ class DecisionTest < ActiveSupport::TestCase
     standup.destroy!
     assert_equal "rejected", Decision.about(standup).sole.outcome
   end
+
+  test "undo reverses each kind of review write and marks it undone" do
+    created = review_write("uses vim")
+    Decision.sole.undo!
+    assert_not UserMemory.exists?(created.id)
+
+    kept = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact, confidence: :high)
+    kept.changed_by(:review, reason: "moved").update!(content: "lives in Lyon", confidence: :low)
+    Decision.order(:id).last.undo!
+    kept.reload
+    assert_equal "lives in Paris", kept.content
+    assert_equal "high", kept.confidence
+
+    kept.changed_by(:review, reason: "stale").destroy!
+    Decision.order(:id).last.undo!
+    restored = UserMemory.for(@user, @team).sole
+    assert_equal "lives in Paris", restored.content
+
+    assert Decision.where(kind: "memory.write").all?(&:outcome_undone?)
+    assert_equal "user", restored.memory_changes.first.actor
+  end
+
+  test "undo refuses an older change the memory has moved past, and changes nothing" do
+    memory = review_write("uses vim")
+    memory.changed_by(:review, reason: "newer").update!(content: "uses neovim")
+    older = Decision.order(:id).first
+
+    error = assert_raises(Decision::CannotUndo) { older.undo! }
+    assert_match "undo the latest change first", error.message
+    assert_nil older.reload.outcome
+    assert_equal "uses neovim", memory.reload.content
+  end
+
+  test "a second undo from a stale copy is refused, so a forgotten memory is restored once" do
+    review_write("uses vim").tap { it.changed_by(:review, reason: "stale").destroy! }
+    first, stale = Decision.order(:id).last, Decision.order(:id).last
+
+    first.undo!
+    assert_raises(Decision::CannotUndo) { stale.undo! }
+    assert_equal 1, UserMemory.for(@user, @team).count
+  end
+
+  test "undo rechecks the memory's history at write time, not from a stale copy" do
+    memory = review_write("uses vim")
+    change = MemoryChange.sole.tap(&:user_memory)
+    UserMemory.find(memory.id).edit_by_user(content: "uses neovim")
+
+    assert_raises(Decision::CannotUndo) { Decision.about(change).sole.undo! }
+    assert_equal "uses neovim", memory.reload.content
+  end
+
+  test "a memory deleted after undo loaded it is refused as gone, not a not-found error" do
+    memory = review_write("uses vim")
+    change = MemoryChange.sole.tap(&:user_memory)
+    UserMemory.where(id: memory.id).delete_all
+
+    error = assert_raises(Decision::CannotUndo) { change.undo! }
+    assert_match I18n.t("decisions.undo.gone"), error.message
+  end
+
+  test "undo is only offered while the window is open" do
+    review_write
+    decision = Decision.sole
+    assert decision.undoable?
+    assert_equal [ decision ], Decision.undoable.to_a
+
+    decision.update!(undo_until: 1.minute.ago)
+    assert_not decision.undoable?
+    assert_raises(Decision::CannotUndo) { decision.undo! }
+  end
 end

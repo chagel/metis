@@ -1,0 +1,25 @@
+<% content_for :title, t(".title") %>
+
+<main class="sharing hunches">
+  <header class="sharing-head">
+    <h1><%= t(".title") %></h1>
+    <% if @outcomes.any? %>
+      <p class="hunches-sub">
+        <%= t(".last_30", counts: @outcomes.map { |outcome, count| t("decisions.outcomes.#{outcome}_count", count: count) }.to_sentence) %>
+      </p>
+    <% end %>
+  </header>
+
+  <div class="sharing-body">
+    <div class="hunch-list">
+      <%= render @decisions %>
+      <% if @pagy.next %>
+        <%= link_to t(".older"), decisions_path(page: @pagy.next), class: "btn btn-ghost btn-sm hunch-older" %>
+      <% end %>
+      <div class="sharing-empty">
+        <p class="sharing-empty-title"><%= t(".empty.title") %></p>
+        <p class="sharing-empty-desc"><%= t(".empty.desc") %></p>
+      </div>
+    </div>
+  </div>
+</main>

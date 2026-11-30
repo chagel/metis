@@ -3,8 +3,8 @@
 The decision log is P4's foundation (the decision ladder): every time Metis
 prepares, proposes or does something for a user on its own, it records a
 `Decision` with why, the evidence, and, once settled, what the user did about
-it. Scope is per user per team, like memory. Slice 1 only records; nothing
-acts differently yet.
+it. Scope is per user per team, like memory. Slice 2 adds Undo for actions
+taken with an undo window.
 
 ## Kinds
 
@@ -33,13 +33,32 @@ GlobalID of the record it's about — a pointer, not a polymorphic owner),
 the action goes on. Settled decisions are pruned after 90 days
 (`Decision.prune!`, daily).
 
+## Undo
+
+An action at act with undo (today: the review's memory writes) can be undone
+until `undo_until`: **Undo** on Activity and beside the change on the memory
+page (`POST /hunches/activity/:id/undo`). `Decision#undo!` marks it `undone`
+and has the subject reverse it in one transaction: `MemoryChange#undo!`
+forgets a memory the review created, restores the `before` snapshot of one it
+edited, and re-creates one it forgot, each as a user change with the reason
+"Undid the memory review". Only the memory's latest change can be undone;
+an older one is refused rather than dropping what came after.
+
+## Backfill
+
+`BackfillDecisions` (a data migration) logged the 90 days before the log
+existed: review writes (settled from what the user did in the window),
+hunches, workflow gates and open skill proposals, skipping anything already
+logged.
+
 ## Surface
 
-**Activity** on the Hunches tab (`/hunches/activity`): every decision newest
-first, 50 a page with an Older link, with its kind, level, why, sources, a link to the run, and its outcome,
+**Activity** on the Hunches tab (`/hunches/activity`, `DecisionsController`):
+every decision newest first, 50 a page with an Older link, with its kind, level, why, sources, a link to the run, and its outcome,
 plus the last 30 days' outcome counts.
 
 ## Not yet
 
-Undo, proposals with actions, per-kind levels with promotion and demotion,
-and external actions: slices 2–5 of the P4 spec.
+Proposals with actions, per-kind levels with promotion and demotion (an
+undo moving a kind down a level), and external actions: slices 3–5 of the P4
+spec.
