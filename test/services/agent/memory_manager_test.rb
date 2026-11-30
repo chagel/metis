@@ -207,5 +207,24 @@ module Agent
       assert_nil UserMemory.find(result[:id]).due_on
       assert_equal %w[2026-12-04], MemoryChange.for(@user, @team).updated.map { it.before["due_on"] }.compact
     end
+
+    test "once an undo drops memory writes to propose, the review suggests changes instead of making them" do
+      kept = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact)
+      Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+      review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+
+      added = Agent::MemoryManager.remember(review, "content" => "likes tea", "kind" => "preference", "reason" => "said so")
+      changed = Agent::MemoryManager.update(review, "id" => kept.id, "content" => "lives in Lyon")
+      gone = Agent::MemoryManager.forget(review, "id" => kept.id)
+
+      assert_equal %w[suggested suggested suggested], [ added, changed, gone ].map { it[:action] }
+      assert_equal [ "lives in Paris" ], UserMemory.for(@user, @team).pluck(:content)
+      suggestions = Decision.suggested.order(:id)
+      assert_equal %w[created updated forgotten], suggestions.map { it.params["op"] }
+      assert_equal "lives in Lyon", suggestions.second.params["attrs"]["content"]
+      assert suggestions.all? { it.propose? && it.suggestion_open? }
+
+      assert_equal "remembered", remember("content" => "uses vim", "kind" => "fact")[:action]
+    end
   end
 end

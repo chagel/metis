@@ -33,6 +33,19 @@
         </p>
       <% end %>
 
+      <% if @suggestions.any? %>
+        <section class="memory-suggestions">
+          <h2 class="memory-suggestions-title"><%= t(".suggestions", count: @suggestions.size) %></h2>
+          <% @suggestions.each do |decision| %>
+            <div class="memory-suggestion" id="<%= dom_id(decision) %>">
+              <p class="memory-suggestion-summary"><%= decision.summary %></p>
+              <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
+              <div class="hunch-actions"><%= render "decisions/respond", decision: decision %></div>
+            </div>
+          <% end %>
+        </section>
+      <% end %>
+
       <% if @memories.empty? %>
         <div class="pane-empty"><p><%= t(".empty") %></p></div>
       <% else %>

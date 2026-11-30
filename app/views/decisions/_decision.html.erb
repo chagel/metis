@@ -15,7 +15,9 @@
   </p>
   <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
   <%= render "hunches/sources", evidence: decision.evidence %>
-  <% if decision.undoable? %>
+  <% if decision.suggestion_open? %>
+    <footer class="hunch-actions"><%= render "decisions/respond", decision: decision %></footer>
+  <% elsif decision.undoable? %>
     <footer class="hunch-actions">
       <%= render "decisions/undo", decision: decision %>
       <span class="hunch-meta"><%= t("decisions.undo.until", time: distance_of_time_in_words_to_now(decision.undo_until)) %></span>

@@ -170,4 +170,24 @@ class Settings::MemoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 12, 11), m.reload.due_on
     assert MemoryChange.for(@user, @team).by_user.updated.exists?
   end
+
+  test "the review's suggestions are listed with Apply and Dismiss; applying makes the change" do
+    review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+    Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+    Agent::MemoryManager.remember(review, "content" => "likes tea", "kind" => "preference", "reason" => "said so twice")
+    decision = Decision.suggested.sole
+
+    get memories_path
+    assert_select ".memory-suggestions-title", text: "The review suggests 1 change"
+    assert_select ".memory-suggestion", text: /likes tea/
+    assert_select ".memory-suggestion form[action=?]", dismiss_decision_path(decision)
+
+    post apply_decision_path(decision), headers: { "HTTP_REFERER" => memories_path }
+
+    assert_redirected_to memories_path
+    assert_equal "Applied.", flash[:notice]
+    assert_equal [ "likes tea" ], UserMemory.for(@user, @team).map(&:content)
+    follow_redirect!
+    assert_select ".memory-suggestions", count: 0
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -54,6 +54,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
     t.index ["created_by_id"], name: "index_artifact_shares_on_created_by_id"
     t.index ["team_id"], name: "index_artifact_shares_on_team_id"
     t.index ["token"], name: "index_artifact_shares_on_token", unique: true
+  end
+
+  create_table "autonomies", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "user_id", null: false
+    t.string "kind", null: false
+    t.integer "level", null: false
+    t.integer "streak", default: 0, null: false
+    t.datetime "changed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_id", "user_id", "kind"], name: "index_autonomies_on_team_id_and_user_id_and_kind", unique: true
+    t.index ["team_id"], name: "index_autonomies_on_team_id"
+    t.index ["user_id"], name: "index_autonomies_on_user_id"
   end
 
   create_table "connector_credentials", force: :cascade do |t|
@@ -128,6 +142,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
     t.integer "level", null: false
     t.integer "outcome"
     t.datetime "outcome_at"
+    t.text "params"
     t.text "rationale"
     t.integer "status", null: false
     t.string "subject_gid", null: false
@@ -515,6 +530,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   add_foreign_key "artifact_shares", "active_storage_blobs", column: "blob_id", on_delete: :cascade
   add_foreign_key "artifact_shares", "teams"
   add_foreign_key "artifact_shares", "users", column: "created_by_id"
+  add_foreign_key "autonomies", "teams", on_delete: :cascade
+  add_foreign_key "autonomies", "users", on_delete: :cascade
   add_foreign_key "connector_credentials", "connectors"
   add_foreign_key "connector_credentials", "users"
   add_foreign_key "connectors", "teams"

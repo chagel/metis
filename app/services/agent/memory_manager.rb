@@ -21,7 +21,7 @@ module Agent
         memory = memories.new(content: @params["content"], kind: choice(:kind, UserMemory.kinds))
         assign_provenance(memory)
         assign_due(memory)
-        persist(stamp(memory), "remembered")
+        suggesting? ? suggest(memory, "created") : persist(stamp(memory), "remembered")
       end
     end
 
@@ -36,13 +36,16 @@ module Agent
           memory.confidence = choice(:confidence, UserMemory.confidences)
         end
         assign_due(memory)
-        persist(memory, "updated")
+        suggesting? ? suggest(memory, "updated") : persist(memory, "updated")
       end
     end
 
     def forget
       guarded do
-        memory = stamp(find).destroy!
+        memory = find
+        next suggest(memory, "forgotten") if suggesting?
+
+        stamp(memory).destroy!
         { ok: true, action: "forgotten", id: memory.id }
       end
     end
@@ -114,8 +117,30 @@ module Agent
         due: memory.due_on&.iso8601 }.compact
     end
 
+    # The review at propose (after an undo) suggests its changes; the user applies them.
+    def review? = @conversation.routine&.memory_review?
+
+    def suggesting? = review? && !Autonomy.acts?(@conversation.user, @conversation.team, "memory.write")
+
+    # op is the MemoryChange action it would record; change_id pins the memory as seen.
+    def suggest(memory, op)
+      return failure(memory.errors.full_messages.join("; ")) unless op == "forgotten" || memory.valid?
+
+      user = @conversation.user
+      decision = Decision.record!(
+        "memory.write", status: :proposed, subject: memory.persisted? ? memory : @conversation, user: user,
+        team: @conversation.team, conversation: @conversation, rationale: @params["reason"],
+        summary: MemoryChange.summary(user, op, memory.content),
+        params: { "op" => op, "memory_id" => memory.id, "change_id" => (memory.memory_changes.pick(:id) if memory.persisted?),
+                  "attrs" => (memory.snapshot unless op == "forgotten") }.compact
+      )
+      return failure("Something went wrong saving the suggestion.") unless decision
+
+      { ok: true, action: "suggested", id: decision.id, note: "Suggested, not made: the user applies or dismisses it on their memory page." }
+    end
+
     def stamp(memory)
-      memory.changed_by(@conversation.routine&.memory_review? ? :review : :chat,
+      memory.changed_by(review? ? :review : :chat,
                         conversation: @conversation, reason: @params["reason"])
     end
 

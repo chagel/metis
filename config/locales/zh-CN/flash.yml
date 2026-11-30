@@ -3,6 +3,10 @@
     decisions:
       undo:
         notice: "已撤销。"
+      apply:
+        notice: "已采纳。"
+      dismiss:
+        notice: "已忽略。"
     authorization:
       not_team_admin: "你没有管理该团队的权限。"
       not_team_owner: "只有团队所有者才能执行此操作。"

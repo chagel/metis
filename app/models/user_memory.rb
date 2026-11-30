@@ -51,6 +51,23 @@ class UserMemory < ApplicationRecord
     self
   end
 
+  # A memory change the review suggested, made as the user's; one the memory has moved past is refused.
+  def self.apply_suggestion!(decision)
+    params = decision.params
+    memory =
+      if params["op"] == "created"
+        new(user: decision.user, team: decision.team)
+      else
+        found = self.for(decision.user, decision.team).lock.find_by(id: params["memory_id"]) or
+          raise Decision::CannotApply, I18n.t("decisions.apply.gone")
+        raise Decision::CannotApply, I18n.t("decisions.apply.superseded") if found.memory_changes.pick(:id) != params["change_id"]
+
+        found
+      end
+    memory.changed_by(:user, reason: I18n.t("decisions.apply.reason"))
+    params["op"] == "forgotten" ? memory.destroy! : memory.update!(params["attrs"].to_h.slice(*SNAPSHOT))
+  end
+
   def confirm!
     changed_by(:user).update!(source: :stated, confidence: :high)
   end

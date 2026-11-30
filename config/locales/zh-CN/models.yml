@@ -8,6 +8,13 @@
       gone: "它改动的内容已不存在，无需撤销。"
       superseded: "这条记忆之后又有改动，请先撤销最新的改动。"
       reason: "撤销了记忆整理"
+    apply:
+      button: "采纳"
+      dismiss: "忽略"
+      closed: "这条建议已失效。"
+      gone: "这条记忆已不存在，无需采纳。"
+      superseded: "记忆整理提出建议后，这条记忆又有改动。"
+      reason: "采纳了记忆整理的建议"
     summary:
       memory: "%{action}：%{content}"
       gate: "%{run} 中的 %{step} 等待审阅"

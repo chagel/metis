@@ -222,6 +222,9 @@ en:
         no_match: "No memories match."
         last_review: "Last review %{time} ago:"
         read_review: "read it"
+        suggestions:
+          one: "The review suggests 1 change"
+          other: "The review suggests %{count} changes"
         first_review: "First review runs tonight."
         corrections: "Corrections: %{this_week} this week, %{last_week} last week"
         review_settings: "Review settings"

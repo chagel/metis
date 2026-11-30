@@ -15,4 +15,6 @@ module DecisionKind
   ].index_by(&:key).freeze
 
   def self.fetch(key) = ALL.fetch(key)
+
+  def self.acting?(level) = LEVELS.fetch(level.to_sym) >= LEVELS[:act_with_undo]
 end

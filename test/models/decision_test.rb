@@ -214,4 +214,46 @@ class DecisionTest < ActiveSupport::TestCase
     assert_not decision.undoable?
     assert_raises(Decision::CannotUndo) { decision.undo! }
   end
+
+  def suggest(op, memory: nil, attrs: nil)
+    Decision.record!("memory.write", status: :proposed, subject: memory || @review, user: @user, team: @team, summary: "s",
+                     params: { "op" => op, "memory_id" => memory&.id, "change_id" => memory&.memory_changes&.pick(:id), "attrs" => attrs }.compact)
+  end
+
+  test "applying a suggestion makes the change as the user's and counts as kept" do
+    Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+    suggest("created", attrs: { "content" => "likes tea", "kind" => "preference" }).apply!
+
+    memory = UserMemory.for(@user, @team).sole
+    assert_equal "likes tea", memory.content
+    assert_equal "user", memory.memory_changes.sole.actor
+    assert_equal "accepted_unchanged", Decision.suggested.unscope(where: :outcome).sole.outcome
+    assert_equal 1, Autonomy.for(@user, @team).sole.streak
+  end
+
+  test "a suggestion for a memory edited since, or already answered, is refused and changes nothing" do
+    memory = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact)
+    stale = suggest("updated", memory: memory, attrs: { "content" => "lives in Lyon" })
+    travel 1.minute do
+      memory.edit_by_user(content: "lives in Rome")
+    end
+
+    assert_raises(Decision::CannotApply) { stale.apply! }
+    assert_equal "lives in Rome", memory.reload.content
+
+    dismissed = suggest("forgotten", memory: memory)
+    dismissed.dismiss!
+    assert_equal "rejected", dismissed.reload.outcome
+    assert_raises(Decision::CannotApply) { dismissed.apply! }
+    assert UserMemory.exists?(memory.id)
+  end
+
+  test "a suggestion left past its window expires" do
+    decision = suggest("forgotten", memory: UserMemory.create!(user: @user, team: @team, content: "x", kind: :fact))
+    travel 2.days do
+      assert_not decision.suggestion_open?
+      Decision.settle_due!
+    end
+    assert_equal "expired", decision.reload.outcome
+  end
 end

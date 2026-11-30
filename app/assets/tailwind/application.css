@@ -1617,6 +1617,10 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .memory-change-field, .memory-change-reason { margin:4px 0 0; font-size:12.5px; color:var(--ink-2); }
 .memory-change-reason { font-style:italic; }
 .memory-change-undo { margin-top:6px; }
+.memory-suggestions { margin:0 0 18px; display:flex; flex-direction:column; gap:8px; }
+.memory-suggestions-title { font-size:13px; font-weight:600; color:var(--ink-2); margin:0; }
+.memory-suggestion { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+.memory-suggestion-summary { margin:0; font-size:14px; color:var(--ink); }
 .memory-clear { background:none; border:none; padding:0; font-size:12.5px; color:var(--ink-3); cursor:pointer; }
 .memory-clear:hover { color:var(--danger); text-decoration:underline; }
 @media (max-width: 720px) {

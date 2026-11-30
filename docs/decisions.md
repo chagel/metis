@@ -28,8 +28,9 @@ Levels: `prepare`, `propose`, `act_with_undo`, `act_silently`. Status:
 `Decision` (team + user): `kind`, `level`, `status`, `outcome`, `summary` and
 `rationale` (encrypted), `evidence` (`[{ title, url }]`), `subject_gid` (the
 GlobalID of the record it's about — a pointer, not a polymorphic owner),
-`conversation` (the run that decided it), `decided_at`, `undo_until`,
-`outcome_at`. Summaries are written in the user's language
+`conversation` (the run that decided it), `params` (encrypted JSON, what a
+suggestion would do), `decided_at`, `undo_until` (end of the kind's window:
+to undo an action, or apply a suggestion), `outcome_at`. Summaries are written in the user's language
 (`Decision.summary_for`). `Decision.record!` never raises: a logging failure is reported,
 the action goes on. Settled decisions are pruned after 90 days
 (`Decision.prune!`, daily).
@@ -44,6 +45,32 @@ forgets a memory the review created, restores the `before` snapshot of one it
 edited, and re-creates one it forgot, each as a user change with the reason
 "Undid the memory review". Only the memory's latest change can be undone;
 an older one is refused rather than dropping what came after.
+
+## Levels
+
+`Autonomy` (team + user + kind, unique) holds a kind's `level` and `streak`;
+no row means the kind's starting level (`Autonomy.level_for`). Every decision
+is logged at the kind's current level. When a decision settles
+(`after_update_commit`, so every settle path goes through `update!`),
+`Autonomy.tally!` counts it, but only if it was decided at the current level:
+
+- kept adds one to the streak; edited resets it; expired leaves it;
+- undone or rejected at an acting level drops the kind one level at once and
+  resets the streak; rejected at propose only resets the streak.
+
+Promotion (the card suggesting a level up, and `/settings/autonomy`) comes
+next; until then a kind only moves down.
+
+**The review at propose.** Once an undo drops `memory.write` to propose, the
+nightly review's `metis_remember` / `metis_update_memory` / `metis_forget`
+change nothing: `Agent::MemoryManager` logs each as a proposed decision with
+`params` (`op`: the change it would record, `memory_id`, `change_id` of the memory as seen, `attrs`) and tells the agent it was suggested.
+Suggestions are listed on the memory page and on Activity with **Apply** and
+**Dismiss** (`POST /hunches/activity/:id/apply|dismiss`). `Decision#apply!`
+makes the change as the user's (`UserMemory.apply_suggestion!`), refusing one
+for a memory gone or edited since; Apply is kept, Dismiss rejected, and a
+suggestion left past the kind's window expires (`settle_due!`). Chat memory
+writes are the user's own and never suggested.
 
 ## Backfill
 
@@ -74,7 +101,7 @@ can't start a run itself, so every proposal waits for the user.
 
 ## Not yet
 
-Per-kind levels with promotion and demotion (an undo moving a kind down a
-level; a level check before HostBridge acts), `skill.publish` and
+Promotion and `/settings/autonomy`, the agent being told its levels,
+`workflow.start` acting on its own once promoted, `skill.publish` and
 `routine.change` as hunch actions, and external actions: slices 4–5 of the P4
 spec.

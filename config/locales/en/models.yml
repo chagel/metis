@@ -8,6 +8,13 @@ en:
       gone: "What this changed is gone, so there is nothing to undo."
       superseded: "This memory has changed since; undo the latest change first."
       reason: "Undid the memory review"
+    apply:
+      button: "Apply"
+      dismiss: "Dismiss"
+      closed: "This suggestion is no longer open."
+      gone: "That memory is gone, so there is nothing to apply."
+      superseded: "That memory has changed since the review suggested this."
+      reason: "Applied the memory review's suggestion"
     summary:
       memory: "%{action}: %{content}"
       gate: "%{step} is ready for review in %{run}"

@@ -81,4 +81,19 @@ class DecisionsControllerTest < ActionDispatch::IntegrationTest
     post undo_decision_path(theirs)
     assert_response :not_found
   end
+
+  test "Activity offers Apply and Dismiss on an open suggestion; dismissing answers it" do
+    decision = Decision.record!("memory.write", status: :proposed, subject: @user.conversations.create!(team: @team),
+                                user: @user, team: @team, summary: "Learned: likes tea",
+                                params: { "op" => "created", "attrs" => { "content" => "likes tea", "kind" => "preference" } })
+
+    get decisions_path
+    assert_select "#decision_#{decision.id} form[action=?]", apply_decision_path(decision)
+
+    post dismiss_decision_path(decision)
+
+    assert_redirected_to decisions_path
+    assert_equal "rejected", decision.reload.outcome
+    assert_empty UserMemory.for(@user, @team)
+  end
 end
