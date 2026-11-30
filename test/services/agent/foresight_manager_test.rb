@@ -100,5 +100,78 @@ module Agent
       assert_match "action.kind", call(:record, hunch_params("action" => { "kind" => "message.send" }))[:error]
       assert_equal 0, Hunch.count
     end
+
+    test "below acting, pausing a direction is suggested once and changes nothing" do
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
+      result = call(:pause, "id" => @direction.id, "reason" => "Nothing new in three runs")
+      call(:pause, "id" => @direction.id, "reason" => "Still nothing")
+
+      assert_equal "suggested", result[:action]
+      assert @direction.reload.active?
+      suggestion = Decision.suggested.about(@direction).sole
+      assert_equal [ "direction.pause", "propose", "Nothing new in three runs" ], [ suggestion.kind, suggestion.level, suggestion.rationale ]
+    end
+
+    test "at act with undo, Foresight pauses the direction itself and the pause can be undone" do
+      Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
+
+      assert_equal "paused", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:action]
+      assert @direction.reload.paused?
+
+      decision = Decision.undoable.about(@direction).sole
+      decision.undo!
+      assert @direction.reload.active?
+      assert_equal "propose", Autonomy.for(@user, @team).find_by(kind: "direction.pause").level
+    end
+
+    test "pausing needs a reason and an active direction" do
+      @direction.update!(quiet_fires: [ -1, -2, -3 ])
+      assert_match "Say why", call(:pause, "id" => @direction.id)[:error]
+      @direction.update!(status: :paused)
+      assert_match "No active direction", call(:pause, "id" => @direction.id, "reason" => "x")[:error]
+    end
+
+    test "quiet runs are counted across separate fires; a pause needs enough of them and a finding resets the count" do
+      explore = ->(found_new) do
+        fire = @user.conversations.create!(team: @team)
+        Agent::ForesightManager.update(fire, "id" => @direction.id, "view" => "v", "found_new" => found_new)
+        Agent::ForesightManager.pause(fire, "id" => @direction.id, "reason" => "Nothing new")
+      end
+
+      assert_equal "1 quiet run in a row so far; pause only after 3.", explore.(false)[:error]
+      assert_equal "2 quiet runs in a row so far; pause only after 3.", explore.(false)[:error]
+      assert_equal "suggested", explore.(false)[:action]
+      assert_equal 3, @direction.reload.quiet_runs
+
+      explore.(true)
+      assert_equal 0, @direction.reload.quiet_runs
+      assert_equal 0, call(:list)[:directions].sole["quiet_runs"]
+    end
+
+    test "repeated quiet updates in one fire count once, and a later finding in that fire still resets" do
+      @direction.update!(quiet_fires: [ -1 ])
+      3.times { call(:update, "id" => @direction.id, "view" => "v", "found_new" => false) }
+
+      assert_equal 2, @direction.reload.quiet_runs
+      assert_match "2 quiet runs", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:error]
+
+      call(:update, "id" => @direction.id, "view" => "v", "found_new" => true)
+      call(:update, "id" => @direction.id, "view" => "v", "found_new" => false)
+      assert_equal 0, @direction.reload.quiet_runs
+    end
+
+    test "two interleaved fires count as two quiet runs, not three" do
+      fire_a = @user.conversations.create!(team: @team)
+      fire_b = @user.conversations.create!(team: @team)
+      quiet = ->(fire) { Agent::ForesightManager.update(fire, "id" => @direction.id, "view" => "v", "found_new" => false) }
+
+      quiet.(fire_a)
+      quiet.(fire_b)
+      quiet.(fire_a)
+
+      assert_equal 2, @direction.reload.quiet_runs
+      assert_match "2 quiet runs", Agent::ForesightManager.pause(fire_a, "id" => @direction.id, "reason" => "x")[:error]
+    end
   end
 end

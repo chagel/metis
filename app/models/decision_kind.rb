@@ -5,15 +5,17 @@
 module DecisionKind
   LEVELS = { prepare: 0, propose: 1, act_with_undo: 2, act_silently: 3 }.freeze
 
-  Kind = Data.define(:key, :start, :window, :streak, :ceiling) do
-    def initialize(key:, start:, window:, streak: nil, ceiling: start) = super
+  # handler: the model that applies a suggestion of this kind (apply_suggestion!).
+  Kind = Data.define(:key, :start, :window, :streak, :ceiling, :handler) do
+    def initialize(key:, start:, window:, streak: nil, ceiling: start, handler: nil) = super
 
     def climbs? = streak.present?
   end
 
   # Only kinds with an acting handler climb; workflow and skill kinds wait for theirs.
   ALL = [
-    Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day, streak: 5),
+    Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day, streak: 5, handler: "UserMemory"),
+    Kind.new(key: "direction.pause", start: :propose, window: 1.day, streak: 5, ceiling: :act_with_undo, handler: "Direction"),
     Kind.new(key: "hunch.prepare", start: :prepare, window: nil),
     Kind.new(key: "skill.publish", start: :propose, window: nil),
     Kind.new(key: "workflow.gate", start: :propose, window: nil),

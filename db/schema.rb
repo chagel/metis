@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_041000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -173,6 +173,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
     t.datetime "last_explored_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "found_in"
+    t.jsonb "quiet_fires", default: [], null: false
     t.index ["team_id", "user_id", "status"], name: "index_directions_on_team_id_and_user_id_and_status"
     t.index ["team_id"], name: "index_directions_on_team_id"
     t.index ["user_id"], name: "index_directions_on_user_id"

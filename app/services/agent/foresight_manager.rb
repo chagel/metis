@@ -9,6 +9,7 @@ module Agent
     def self.add(conversation, params) = new(conversation, params).add
     def self.update(conversation, params) = new(conversation, params).update
     def self.record(conversation, params) = new(conversation, params).record
+    def self.pause(conversation, params) = new(conversation, params).pause
 
     def initialize(conversation, params)
       @conversation = conversation
@@ -35,9 +36,34 @@ module Agent
         direction = directions.find_by(id: @params["id"].to_i) || raise(Invalid, "No direction with id #{@params["id"].inspect}.")
         direction.view = @params["view"].to_s.strip if @params.key?("view")
         direction.open_questions = Array(@params["open_questions"]).map { |q| q.to_s.strip }.compact_blank.first(10) if @params.key?("open_questions")
+        count_quiet_run(direction) if @params.key?("found_new")
         direction.last_explored_at = Time.current
         direction.save!
         { ok: true, action: "updated", id: direction.id }
+      end
+    end
+
+    # Pauses a direction that keeps finding nothing, or suggests it while direction.pause is below acting.
+    def pause
+      guarded do
+        direction = directions.active.find_by(id: @params["id"].to_i) || raise(Invalid, "No active direction with id #{@params["id"].inspect}.")
+        if direction.quiet_runs < Direction::QUIET_RUNS_TO_PAUSE
+          raise Invalid, "#{direction.quiet_runs} quiet #{"run".pluralize(direction.quiet_runs)} in a row so far; " \
+                         "pause only after #{Direction::QUIET_RUNS_TO_PAUSE}."
+        end
+        reason = @params["reason"].to_s.strip.presence || raise(Invalid, "Say why it should pause.")
+        user, team = @conversation.user, @conversation.team
+        log = { subject: direction, user: user, team: team, conversation: @conversation, rationale: reason,
+                summary: Decision.summary_for(user) { I18n.t("decisions.summary.direction_pause", title: direction.title) } }
+
+        if Autonomy.acts?(user, team, "direction.pause")
+          direction.update!(status: :paused)
+          Decision.record!("direction.pause", **log)
+          { ok: true, action: "paused", id: direction.id }
+        else
+          Decision.record!("direction.pause", status: :proposed, params: { "op" => "pause", "direction_id" => direction.id }, **log) unless Decision.suggested.about(direction).exists?
+          { ok: true, action: "suggested", id: direction.id, note: "Suggested, not done: the operator applies or dismisses it on the Hunches tab." }
+        end
       end
     end
 
@@ -71,8 +97,18 @@ module Agent
     def hunches = Hunch.for(@conversation.user, @conversation.team)
     def recorded_this_run = hunches.where(conversation: @conversation).count
 
+    # A finding clears the quiet fires and wins over a later quiet update from the same fire.
+    def count_quiet_run(direction)
+      if ActiveModel::Type::Boolean.new.cast(@params["found_new"])
+        direction.quiet_fires = []
+        direction.found_in = @conversation.id
+      elsif direction.found_in != @conversation.id
+        direction.quiet_fires |= [ @conversation.id ]
+      end
+    end
+
     def summary(direction)
-      direction.slice(:id, :title, :brief, :status, :view, :open_questions)
+      direction.slice(:id, :title, :brief, :status, :view, :open_questions, :quiet_runs)
                .merge(last_explored_at: direction.last_explored_at&.iso8601)
     end
 

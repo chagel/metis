@@ -257,4 +257,39 @@ class DecisionTest < ActiveSupport::TestCase
     end
     assert_equal "expired", decision.reload.outcome
   end
+
+  test "applying a pause suggestion pauses the direction; one already paused is refused" do
+    direction = Direction.create!(user: @user, team: @team, title: "Payments")
+    suggestion = Decision.record!("direction.pause", status: :proposed, subject: direction, user: @user, team: @team,
+                                  summary: "Pause", params: { "op" => "pause", "direction_id" => direction.id })
+
+    suggestion.apply!
+    assert direction.reload.paused?
+    assert_equal 1, Autonomy.for(@user, @team).find_by(kind: "direction.pause").streak
+
+    again = Decision.record!("direction.pause", status: :proposed, subject: direction, user: @user, team: @team,
+                             summary: "Pause", params: { "op" => "pause", "direction_id" => direction.id })
+    assert_raises(Decision::CannotApply) { again.apply! }
+  end
+
+  test "resuming a direction yourself inside the window undoes Metis's pause" do
+    Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
+    direction = Direction.create!(user: @user, team: @team, title: "Payments", status: :paused)
+    decision = Decision.record!("direction.pause", subject: direction, user: @user, team: @team, summary: "Paused")
+
+    direction.update!(status: :active)
+
+    assert_equal "undone", decision.reload.outcome
+    assert_equal "propose", Autonomy.for(@user, @team).find_by(kind: "direction.pause").level
+  end
+
+  test "undoing a pause of a direction deleted since says it's gone, not a not-found error" do
+    Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
+    direction = Direction.create!(user: @user, team: @team, title: "Payments", status: :paused)
+    decision = Decision.record!("direction.pause", subject: direction, user: @user, team: @team, summary: "Paused")
+    direction.destroy!
+
+    error = assert_raises(Decision::CannotUndo) { decision.reload.undo! }
+    assert_match "gone", error.message
+  end
 end

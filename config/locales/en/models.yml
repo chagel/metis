@@ -10,6 +10,7 @@ en:
       closed: "This can no longer be undone."
       gone: "What this changed is gone, so there is nothing to undo."
       superseded: "This memory has changed since; undo the latest change first."
+      not_paused: "That direction is already active again."
       reason: "Undid the memory review"
     apply:
       button: "Apply"
@@ -17,12 +18,14 @@ en:
       closed: "This suggestion is no longer open."
       gone: "That memory is gone, so there is nothing to apply."
       superseded: "That memory has changed since the review suggested this."
+      not_active: "That direction isn't active any more."
       reason: "Applied the memory review's suggestion"
       none: "none"
     summary:
       memory: "%{action}: %{content}"
       gate: "%{step} is ready for review in %{run}"
       skill: "Proposed the skill %{slug}"
+      direction_pause: "Pause the direction “%{title}”"
     kinds:
       memory:
         write: "Memory review"
@@ -30,6 +33,8 @@ en:
         prepare: "Hunch"
       skill:
         publish: "Skill proposal"
+      direction:
+        pause: "Direction pause"
       workflow:
         gate: "Workflow gate"
         start: "Workflow start"

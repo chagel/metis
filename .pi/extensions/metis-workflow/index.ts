@@ -25,6 +25,7 @@
  *   metis_list_directions — the operator's directions and their current state
  *   metis_add_direction   — start following something the operator asks for
  *   metis_update_direction — record a direction's current view and open questions
+ *   metis_pause_direction  — pause (or suggest pausing) a direction that keeps finding nothing
  *   metis_record_hunch    — save finished work the operator will likely need
  *
  * These manage team skills as single SKILL.md rows. Multi-file skills (with
@@ -851,15 +852,39 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     promptSnippet: "Update a direction's view",
     promptGuidelines: [
       "Use metis_update_direction in a foresight run after researching a direction. Rewrite the view in full; it replaces the old one.",
+      "Pass found_new: whether this exploration turned up anything new since the last one. Quiet runs in a row are counted (quiet_runs in metis_list_directions).",
     ],
     parameters: Type.Object({
       id: Type.Number({ description: "The direction id from metis_list_directions." }),
       view: Type.Optional(Type.String({ description: "Your current understanding, a few short paragraphs." })),
       open_questions: Type.Optional(Type.Array(Type.String(), { description: "What's still unclear, up to 10." })),
+      found_new: Type.Boolean({ description: "Whether this exploration found anything new since the last one." }),
     }),
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       return hostWrite(ctx, "update_direction", params, (r) => `Updated direction #${r.id}.`);
+    },
+  });
+
+  pi.registerTool({
+    name: "metis_pause_direction",
+    label: "Pause Direction",
+    description:
+      "Pause a direction that has turned up nothing new across several runs, with why. " +
+      "Depending on what the operator allows, it pauses now (they can undo for a day) or is suggested for them to apply.",
+    promptSnippet: "Pause a direction that keeps finding nothing",
+    promptGuidelines: [
+      "Use metis_pause_direction in a foresight run only when quiet_runs (metis_list_directions) is 3 or more; say what you checked.",
+    ],
+    parameters: Type.Object({
+      id: Type.Number({ description: "The direction id from metis_list_directions." }),
+      reason: Type.String({ description: "Why it should pause: what you checked and found nothing new in." }),
+    }),
+
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      return hostWrite(ctx, "pause_direction", params, (r) =>
+        r.action === "paused" ? `Paused direction #${r.id}.` : `Suggested pausing direction #${r.id}; the operator decides.`,
+      );
     },
   });
 

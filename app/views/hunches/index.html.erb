@@ -19,7 +19,7 @@
 
   <div class="sharing-body">
     <div class="hunch-list">
-      <%= render "direction", direction: @direction, outcomes: @outcomes if @direction %>
+      <%= render "direction", direction: @direction, outcomes: @outcomes, suggestion: @pause_suggestion if @direction %>
       <% if @stats && @stats[:used_rate] %>
         <p class="hunch-stats">
           <%= t(".stats", used: @stats[:used], dismissed: @stats[:dismissed], expired: @stats[:expired], rate: @stats[:used_rate]) %>

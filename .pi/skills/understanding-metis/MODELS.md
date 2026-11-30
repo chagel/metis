@@ -695,8 +695,9 @@ def accept!                            # the card's Yes: only while still promot
 def promote! / lower! / snooze! / never! / allow!
 ```
 
-`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window, :streak, :ceiling)`
-(`streak` set = the kind climbs; only `memory.write`: 5, up to act with undo),
+`DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window, :streak, :ceiling, :handler)`
+(`handler`: the model whose `apply_suggestion!` applies a suggestion: `UserMemory`, `Direction`)
+(`streak` set = the kind climbs: `memory.write` and `direction.pause`, 5, up to act with undo),
 `ALL` keyed by kind, `fetch(key)`, `climbing`, `acting?(level)`. Hooks: `MemoryChange` (by review) and
 `Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
 on approve / request changes / reject; `Agent::SkillManager.propose` calls
@@ -714,9 +715,14 @@ belongs_to :team
 belongs_to :user
 has_many :hunches, dependent: :nullify
 encrypts :brief, :view
-# title (≤120), open_questions (jsonb array), last_explored_at
+# title (≤120), open_questions (jsonb array), last_explored_at,
+# quiet_fires (jsonb set of fire conversation ids that found nothing new since the last finding),
+# found_in (the fire that last found something); def quiet_runs = quiet_fires.size (≥ QUIET_RUNS_TO_PAUSE = 3 to pause)
 after_create_commit :ensure_foresight   # Foresight.ensure_for(user, team)
+after_update_commit :undo_pause         # resumed inside an open pause window → that decision undone
 scope :for, ->(user, team) { where(user: user, team: team) }
+def self.apply_suggestion!(decision)    # a direction.pause suggestion: pause it if still active
+def undo!                               # Decision#undo! of a pause: resume
 ```
 
 ## Hunch
