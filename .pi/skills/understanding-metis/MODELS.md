@@ -691,6 +691,7 @@ def self.fetch(user, team, kind)       # the row, created at the kind's start
 def self.promotable(user, team)        # streak reached, below ceiling, not snoozed or capped (home card)
 def self.tally!(decision)              # kept +1, edited 0; undone/rejected at an acting level drops one level, stamps decision.moved_to
 def can_promote?                       # below min(kind ceiling, cap)
+def accept!                            # the card's Yes: only while still promotable (row lock)
 def promote! / lower! / snooze! / never! / allow!
 ```
 

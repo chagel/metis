@@ -66,7 +66,8 @@ its level) and a ceiling in `DecisionKind`. Only `memory.write` climbs today
 (streak 5, up to act with undo); workflow and skill kinds stay at propose until
 they have an acting handler, and act silently waits for notifications. Once a
 kind's streak is reached the home page shows one promotion card
-(`Autonomy.promotable`): **Yes** moves it up a level and resets the streak,
+(`Autonomy.promotable`): **Yes** (`Autonomy#accept!`, which rechecks the offer
+under the row lock and refuses a lapsed one) moves it up a level and resets the streak,
 **Not now** snoozes it 30 days (`snoozed_until`), **Never** caps it at its
 current level (`cap`). `/settings/autonomy` (`Settings::AutonomiesController`)
 lists each climbing kind with its level and streak, and Move up / Move down /
