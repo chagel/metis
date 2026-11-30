@@ -46,6 +46,12 @@ A path that needs the user or an admin to act against their own interest
 (deleting their own records to reset their own limit) is not a P1. Say who
 the attacker is; if you can't name one, it's not a security finding.
 
+A user's own data reaching others through a share, setting or grant that
+user made (a chat they shared, a routine they made team-visible, a connector
+they granted) is not a security finding either: the owner decides who sees
+their data. A boundary is crossed only when someone reaches data its owner
+never chose to share, or reaches another user's data at all.
+
 A race or ordering finding is a P2 only with a **realistic trigger**: name
 the sequence and why it happens in normal use, given the real timings and
 the infrastructure's actual guarantees. If it needs a component to be down
@@ -69,7 +75,8 @@ does a later review pass.
 
 You may downgrade a prior blocking finding **only** by showing it is:
 - **Fixed** — cite the commit and the lines that fix it, or
-- **Refuted** — show concretely why it was never real.
+- **Refuted** — show concretely why it was never real, or
+- **Decided** — a maintainer settled the policy it questions (see below).
 
 For a **P1**, "acknowledged, but shipping anyway", "out of this PR's scope"
 (see below), "the daemon/client/follow-up will handle it", or "tests pass so
@@ -77,13 +84,20 @@ it's fine" are **not** resolutions; the verdict stays REQUEST_CHANGES. For a
 P2 or P3, a reasoned decision in the thread or a documented known gap is a
 resolution unless you rebut it.
 
+**Maintainer decisions.** When a finding is about policy or product (who may
+see what, what a setting means, what the owner is responsible for), a
+maintainer's decision in its thread resolves it, P1 included: record it as
+decided and move on. It does not resolve a defect, where the code doesn't do
+what the decided policy says; that stays open until fixed.
+
 ## Re-reviews Converge
 
 A re-review exists to confirm the earlier findings are closed, not to
 re-audit the PR from scratch.
 
 1. Settle each prior finding first: fixed (cite the commit), refuted, or
-   decided by the author in its thread.
+   decided by the author in its thread. Don't re-raise a decided finding,
+   reworded, narrowed or moved to another line.
 2. New findings are limited to **regressions the commits since your last
    review introduce**, plus any **P1** anywhere. Don't open new P2/P3s on
    code you already reviewed and passed.
@@ -95,7 +109,8 @@ re-audit the PR from scratch.
    tracked follow-up issue, **APPROVE** and list them as non-blocking.
 
 These downgrades apply only below P1. An unfixed P1 keeps the review at
-REQUEST_CHANGES (see Verdict Authority), however it was found.
+REQUEST_CHANGES (see Verdict Authority), however it was found, unless a
+maintainer decided it as policy.
 
 ## Scope Is Not an Escape Hatch
 
