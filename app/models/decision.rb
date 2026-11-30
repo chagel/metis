@@ -75,10 +75,11 @@ class Decision < ApplicationRecord
 
   # Marks the action undone and has its subject reverse it, together or not at all.
   def undo!
-    raise CannotUndo, I18n.t("decisions.undo.closed") unless undoable?
-
-    target = subject or raise CannotUndo, I18n.t("decisions.undo.gone")
     transaction do
+      lock!
+      raise CannotUndo, I18n.t("decisions.undo.closed") unless undoable?
+
+      target = subject or raise CannotUndo, I18n.t("decisions.undo.gone")
       # Settled first, so the subject's own settle-on-change hooks see nothing open to mark edited.
       update!(outcome: :undone, outcome_at: Time.current)
       target.undo!

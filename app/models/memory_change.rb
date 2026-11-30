@@ -52,7 +52,7 @@ class MemoryChange < ApplicationRecord
 
   # Only the latest change rewinds cleanly; undoing an older one would drop what came after.
   def latest_memory
-    memory = user_memory or raise Decision::CannotUndo, I18n.t("decisions.undo.gone")
+    memory = user_memory&.lock! or raise Decision::CannotUndo, I18n.t("decisions.undo.gone")
     raise Decision::CannotUndo, I18n.t("decisions.undo.superseded") unless memory.memory_changes.pick(:id) == id
 
     memory

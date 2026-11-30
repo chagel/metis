@@ -28,4 +28,16 @@ class BackfillDecisionsTest < ActiveSupport::TestCase
     assert_in_delta 5.days.ago, write.decided_at, 60
     assert_equal "accepted_unchanged", Decision.about(gate).sole.outcome
   end
+
+  test "an edit made inside a still-open window settles the write now, not as kept later" do
+    memory = travel_to(3.hours.ago) { UserMemory.new(user: @user, team: @team, content: "uses vim", kind: :fact).tap { it.changed_by(:review).save! } }
+    travel_to(1.hour.ago) { memory.edit_by_user(content: "uses neovim"); memory.save! }
+    untouched = travel_to(2.hours.ago) { UserMemory.new(user: @user, team: @team, content: "likes tea", kind: :fact).tap { it.changed_by(:review).save! } }
+    Decision.delete_all
+
+    backfill
+
+    assert_equal "accepted_edited", Decision.about(memory.memory_changes.by_review.sole).sole.outcome
+    assert_nil Decision.about(untouched.memory_changes.sole).sole.outcome
+  end
 end

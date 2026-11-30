@@ -16,22 +16,23 @@ class BackfillDecisions < ActiveRecord::Migration[8.1]
 
   private
 
+  # An edit or forget already made is settled now; kept waits for the window to pass.
   def backfill_memory_write(change)
     decision = unlogged(change) && change.log_decision(at: change.created_at) or return
-    settle(decision, memory_outcome(change, decision.undo_until), at: decision.undo_until) if decision.undo_until.past?
+    window_end = [ decision.undo_until, Time.current ].min
+    outcome = user_reaction(change, window_end) || (:accepted_unchanged if decision.undo_until.past?)
+    settle(decision, outcome, at: window_end) if outcome
   end
 
-  # What the user did inside the window: edited the memory, forgot it, or let it stand.
-  def memory_outcome(change, window_end)
-    return :accepted_unchanged if change.forgotten?
+  # What the user did to the memory inside the window, if anything.
+  def user_reaction(change, window_end)
+    return if change.forgotten?
 
     later = MemoryChange.by_user.where(user_id: change.user_id, team_id: change.team_id, created_at: change.created_at..window_end)
     if change.user_memory_id
-      later.exists?(user_memory_id: change.user_memory_id) ? :accepted_edited : :accepted_unchanged
+      :accepted_edited if later.exists?(user_memory_id: change.user_memory_id)
     elsif later.forgotten.any? { it.before.to_h["content"] == change.after.to_h["content"] }
       :undone
-    else
-      :accepted_unchanged
     end
   end
 
