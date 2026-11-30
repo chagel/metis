@@ -102,6 +102,7 @@ module Agent
     end
 
     test "below acting, pausing a direction is suggested once and changes nothing" do
+      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
       result = call(:pause, "id" => @direction.id, "reason" => "Nothing new in three runs")
       call(:pause, "id" => @direction.id, "reason" => "Still nothing")
 
@@ -113,6 +114,7 @@ module Agent
 
     test "at act with undo, Foresight pauses the direction itself and the pause can be undone" do
       Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
+      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
 
       assert_equal "paused", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:action]
       assert @direction.reload.paused?
@@ -124,9 +126,27 @@ module Agent
     end
 
     test "pausing needs a reason and an active direction" do
+      @direction.update!(quiet_runs: Direction::QUIET_RUNS_TO_PAUSE)
       assert_match "Say why", call(:pause, "id" => @direction.id)[:error]
       @direction.update!(status: :paused)
       assert_match "No active direction", call(:pause, "id" => @direction.id, "reason" => "x")[:error]
+    end
+
+    test "quiet runs are counted across separate fires; a pause needs enough of them and a finding resets the count" do
+      explore = ->(found_new) do
+        fire = @user.conversations.create!(team: @team)
+        Agent::ForesightManager.update(fire, "id" => @direction.id, "view" => "v", "found_new" => found_new)
+        Agent::ForesightManager.pause(fire, "id" => @direction.id, "reason" => "Nothing new")
+      end
+
+      assert_equal "1 quiet run in a row so far; pause only after 3.", explore.(false)[:error]
+      assert_equal "2 quiet runs in a row so far; pause only after 3.", explore.(false)[:error]
+      assert_equal "suggested", explore.(false)[:action]
+      assert_equal 3, @direction.reload.quiet_runs
+
+      explore.(true)
+      assert_equal 0, @direction.reload.quiet_runs
+      assert_equal 0, call(:list)[:directions].sole["quiet_runs"]
     end
   end
 end

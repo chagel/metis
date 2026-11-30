@@ -715,7 +715,8 @@ belongs_to :team
 belongs_to :user
 has_many :hunches, dependent: :nullify
 encrypts :brief, :view
-# title (≤120), open_questions (jsonb array), last_explored_at
+# title (≤120), open_questions (jsonb array), last_explored_at,
+# quiet_runs (explorations in a row that found nothing new; ≥ QUIET_RUNS_TO_PAUSE = 3 before a pause)
 after_create_commit :ensure_foresight   # Foresight.ensure_for(user, team)
 after_update_commit :undo_pause         # resumed inside an open pause window → that decision undone
 scope :for, ->(user, team) { where(user: user, team: team) }

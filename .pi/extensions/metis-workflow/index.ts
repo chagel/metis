@@ -852,11 +852,13 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     promptSnippet: "Update a direction's view",
     promptGuidelines: [
       "Use metis_update_direction in a foresight run after researching a direction. Rewrite the view in full; it replaces the old one.",
+      "Pass found_new: whether this exploration turned up anything new since the last one. Quiet runs in a row are counted (quiet_runs in metis_list_directions).",
     ],
     parameters: Type.Object({
       id: Type.Number({ description: "The direction id from metis_list_directions." }),
       view: Type.Optional(Type.String({ description: "Your current understanding, a few short paragraphs." })),
       open_questions: Type.Optional(Type.Array(Type.String(), { description: "What's still unclear, up to 10." })),
+      found_new: Type.Boolean({ description: "Whether this exploration found anything new since the last one." }),
     }),
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
@@ -872,7 +874,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
       "Depending on what the operator allows, it pauses now (they can undo for a day) or is suggested for them to apply.",
     promptSnippet: "Pause a direction that keeps finding nothing",
     promptGuidelines: [
-      "Use metis_pause_direction in a foresight run only when several explorations in a row found nothing new; say what you checked.",
+      "Use metis_pause_direction in a foresight run only when quiet_runs (metis_list_directions) is 3 or more; say what you checked.",
     ],
     parameters: Type.Object({
       id: Type.Number({ description: "The direction id from metis_list_directions." }),

@@ -77,7 +77,11 @@ class Decision < ApplicationRecord
 
   def self.outcome_counts(decisions) = decisions.settled.group(:outcome).count
 
-  def subject = GlobalID::Locator.locate(subject_gid)
+  def subject
+    GlobalID::Locator.locate(subject_gid)
+  rescue ActiveRecord::RecordNotFound
+    nil
+  end
 
   def undoable? = done? && outcome.nil? && undo_until&.future?
 

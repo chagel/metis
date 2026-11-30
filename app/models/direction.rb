@@ -3,6 +3,7 @@
 # questions current, and records hunches from it. See docs/hunches.md.
 class Direction < ApplicationRecord
   MAX_PER_USER = 10
+  QUIET_RUNS_TO_PAUSE = 3
 
   enum :status, { active: 0, paused: 1 }
 

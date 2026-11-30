@@ -36,6 +36,7 @@ module Agent
         direction = directions.find_by(id: @params["id"].to_i) || raise(Invalid, "No direction with id #{@params["id"].inspect}.")
         direction.view = @params["view"].to_s.strip if @params.key?("view")
         direction.open_questions = Array(@params["open_questions"]).map { |q| q.to_s.strip }.compact_blank.first(10) if @params.key?("open_questions")
+        direction.quiet_runs = ActiveModel::Type::Boolean.new.cast(@params["found_new"]) ? 0 : direction.quiet_runs + 1 if @params.key?("found_new")
         direction.last_explored_at = Time.current
         direction.save!
         { ok: true, action: "updated", id: direction.id }
@@ -46,6 +47,10 @@ module Agent
     def pause
       guarded do
         direction = directions.active.find_by(id: @params["id"].to_i) || raise(Invalid, "No active direction with id #{@params["id"].inspect}.")
+        if direction.quiet_runs < Direction::QUIET_RUNS_TO_PAUSE
+          raise Invalid, "#{direction.quiet_runs} quiet #{"run".pluralize(direction.quiet_runs)} in a row so far; " \
+                         "pause only after #{Direction::QUIET_RUNS_TO_PAUSE}."
+        end
         reason = @params["reason"].to_s.strip.presence || raise(Invalid, "Say why it should pause.")
         user, team = @conversation.user, @conversation.team
         log = { subject: direction, user: user, team: team, conversation: @conversation, rationale: reason,
@@ -93,7 +98,7 @@ module Agent
     def recorded_this_run = hunches.where(conversation: @conversation).count
 
     def summary(direction)
-      direction.slice(:id, :title, :brief, :status, :view, :open_questions)
+      direction.slice(:id, :title, :brief, :status, :view, :open_questions, :quiet_runs)
                .merge(last_explored_at: direction.last_explored_at&.iso8601)
     end
 
