@@ -23,6 +23,9 @@ en:
     hunch:
       age: "%{time} ago"
       continue: "Continue in chat"
+      do_it: "Do it"
+      edit_in_chat: "Edit in chat"
+      proposes_html: "Do it starts <strong>%{workflow}</strong> on %{project}."
       useful: "Useful 👍"
       cancel: "Cancel"
       dismiss_question: "Why dismiss it?"
@@ -53,6 +56,10 @@ en:
       empty: "Add what Metis should follow with +."
       history: "History"
       activity: "Activity"
+    do_it:
+      trigger: "Started from a hunch"
+      workflow_gone: "That workflow is gone or turned off, so nothing was started."
+      project_gone: "That project is gone, so nothing was started."
     prompt:
       focus: "This run, focus only on direction #%{id} \"%{title}\"."
       due: "This run, focus only on memory #%{id}, due %{due}: \"%{content}\". Prepare what I'll need for it and record the hunch with memory_id %{id}."

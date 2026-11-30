@@ -6,7 +6,7 @@ class HunchesController < ApplicationController
   DISMISS_REASONS = %w[not_relevant already_done wrong_timing not_good_enough].freeze
 
   before_action :set_hunches_nav, only: :index
-  before_action :set_hunch, only: %i[useful dismiss]
+  before_action :set_hunch, only: %i[useful dismiss do_it]
 
   def index
     @filter = filter
@@ -35,6 +35,13 @@ class HunchesController < ApplicationController
       format.turbo_stream { render turbo_stream: turbo_stream.remove(helpers.dom_id(@hunch)) }
       format.html { redirect_to hunches_path, notice: t("flash.hunches.useful.notice") }
     end
+  end
+
+  def do_it
+    run = @hunch.do_it!
+    redirect_to conversation_path(run.conversation), notice: t("flash.hunches.do_it.notice")
+  rescue Hunch::CannotAct => e
+    redirect_to hunches_path, alert: e.message
   end
 
   def dismiss

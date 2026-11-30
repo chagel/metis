@@ -10,7 +10,8 @@ module DecisionKind
     Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day),
     Kind.new(key: "hunch.prepare", start: :prepare, window: nil),
     Kind.new(key: "skill.publish", start: :propose, window: nil),
-    Kind.new(key: "workflow.gate", start: :propose, window: nil)
+    Kind.new(key: "workflow.gate", start: :propose, window: nil),
+    Kind.new(key: "workflow.start", start: :propose, window: nil)
   ].index_by(&:key).freeze
 
   def self.fetch(key) = ALL.fetch(key)

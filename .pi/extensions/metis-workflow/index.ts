@@ -873,6 +873,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     promptGuidelines: [
       "Use metis_record_hunch in a foresight run, at most 3 times, only for work you'd rate at least medium impact and can back with sources.",
       "Put the finished work in body, not a plan to do it.",
+      "When one of the team's workflows would do the work better as a run, pass action instead: the operator starts it with Do it.",
     ],
     parameters: Type.Object({
       title: Type.String({ description: "What it is, e.g. \"Draft reply to the Acme renewal thread\"." }),
@@ -886,6 +887,17 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
       confidence: literals(["low", "medium", "high"], { description: "How sure you are they'll need it." }),
       direction_id: Type.Optional(Type.Number({ description: "The direction it came from. Pass this or memory_id." })),
       memory_id: Type.Optional(Type.Number({ description: "The goal or commitment memory it came from. Pass this or direction_id." })),
+      action: Type.Optional(
+        Type.Object(
+          {
+            kind: literals(["workflow.start"]),
+            workflow: Type.String({ description: "The workflow's exact name." }),
+            project: Type.Optional(Type.String({ description: "The project to run it on; defaults to the workflow's default project." })),
+            input: Type.Optional(Type.String({ description: "What the run should work on, as its first step will read it." })),
+          },
+          { description: "Something to do that you may not do yourself. The card offers Do it, which starts it as prepared." },
+        ),
+      ),
     }),
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {

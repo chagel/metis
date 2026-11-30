@@ -21,6 +21,7 @@
         publish: "技能提议"
       workflow:
         gate: "工作流关卡"
+        start: "启动工作流"
     levels:
       prepare: "已准备"
       propose: "已提议"

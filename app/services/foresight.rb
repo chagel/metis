@@ -22,6 +22,8 @@ module Foresight
        do now: a draft, a summary, a review, a plan. Do the work, then record each with
        metis_record_hunch: what it is, the finished work, why now, and the sources.
        Only record a hunch you'd rate at least medium impact and can back with evidence.
+       If one of the team's workflows would do it better as a run, prepare its input and
+       attach it as the hunch's action instead; I start it with Do it.
     4. Don't send, post or change anything outside Metis.
 
     Reply with a few bullets: what you explored and which hunches you recorded. If nothing

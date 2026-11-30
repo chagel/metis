@@ -66,7 +66,9 @@ work), `why_now`, `evidence` (`[{ title, url }]`, http(s) only), `impact`
 and `confidence` (`low` | `medium` | `high`), optional `direction` and
 `source_memory`, and the `conversation` of the run that made it.
 `Agent::ForesightManager#record` refuses a hunch without evidence, below
-medium impact, or past the per-run cap.
+medium impact, or past the per-run cap. A hunch may carry an `action` (a
+workflow to start), which makes it a proposal with **Do it** on its card
+(`docs/decisions.md`).
 
 ## The Hunches tab
 

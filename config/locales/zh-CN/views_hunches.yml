@@ -23,6 +23,9 @@ zh-CN:
     hunch:
       age: "%{time}前"
       continue: "在聊天中继续"
+      do_it: "去做"
+      edit_in_chat: "在聊天中修改"
+      proposes_html: "点“去做”会在 %{project} 上启动<strong>%{workflow}</strong>。"
       useful: "有用 👍"
       cancel: "取消"
       dismiss_question: "为什么忽略？"
@@ -53,6 +56,10 @@ zh-CN:
       empty: "点击 + 添加 Metis 要关注的方向。"
       history: "历史"
       activity: "动态"
+    do_it:
+      trigger: "从预感启动"
+      workflow_gone: "这个工作流已删除或已停用，没有启动任何东西。"
+      project_gone: "这个项目已删除，没有启动任何东西。"
     prompt:
       focus: "这次只关注方向 #%{id}「%{title}」。"
       due: "这次只关注记忆 #%{id}（%{due} 到期）：「%{content}」。准备好我需要的，并用 memory_id %{id} 记录这个预感。"

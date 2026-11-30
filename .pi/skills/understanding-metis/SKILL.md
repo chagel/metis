@@ -310,7 +310,10 @@ date creates the routine if missing). The Hunches badge and lists update
 live over Turbo Streams. The home page (`/`) shows the top three ready
 hunches (`Hunch.best_first`) as compact cards with Continue in chat and
 Dismiss; a card's title opens the full card on `/hunches?highlight=<id>`,
-where Useful lives.
+where Useful lives. A hunch may carry an `action` (a workflow to start,
+`metis_record_hunch`'s `action`), making it a proposal: its card offers
+**Do it** (`Hunch#do_it!` starts the run with the prepared input) and Edit in
+chat.
 
 ## Decisions
 
@@ -318,7 +321,8 @@ P4's decision log (the decision ladder, slice 1: records only). Each time
 Metis prepares, proposes or does something on its own it records a
 `Decision` (team + user): a review memory write (`memory.write`, act with
 undo, 1-day window), a hunch (`hunch.prepare`), a skill proposal
-(`skill.publish`) or a workflow gate (`workflow.gate`, propose). Kinds live in
+(`skill.publish`), a workflow gate (`workflow.gate`, propose) or a hunch
+proposing a workflow start (`workflow.start`, propose). Kinds live in
 code (`DecisionKind`: starting level and window). A decision settles into an
 outcome from what the user did: kept, edited, rejected, undone or expired. A
 user edit or forget of a review write inside its window settles it at once;

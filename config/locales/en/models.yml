@@ -21,6 +21,7 @@ en:
         publish: "Skill proposal"
       workflow:
         gate: "Workflow gate"
+        start: "Workflow start"
     levels:
       prepare: "Prepared"
       propose: "Proposed"

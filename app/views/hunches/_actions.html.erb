@@ -1,6 +1,14 @@
+<% if hunch.proposal? && (workflow = hunch.proposed_workflow) %>
+  <p class="hunch-proposes"><%= t("hunches.hunch.proposes_html", workflow: workflow.name, project: hunch.proposed_project&.name) %></p>
+<% end %>
 <footer class="hunch-actions">
-  <%= link_to t("hunches.hunch.continue"), root_path(hunch: hunch.id), class: "btn btn-primary btn-sm", data: { turbo_frame: "_top" } %>
-  <%= button_to t("hunches.hunch.useful"), useful_hunch_path(hunch), method: :patch, class: "btn btn-ghost btn-sm" if local_assigns.fetch(:useful, true) %>
+  <% if hunch.proposal? %>
+    <%= button_to t("hunches.hunch.do_it"), do_it_hunch_path(hunch), class: "btn btn-primary btn-sm", form: { data: { turbo_frame: "_top" } } %>
+    <%= link_to t("hunches.hunch.edit_in_chat"), root_path(hunch: hunch.id), class: "btn btn-ghost btn-sm", data: { turbo_frame: "_top" } %>
+  <% else %>
+    <%= link_to t("hunches.hunch.continue"), root_path(hunch: hunch.id), class: "btn btn-primary btn-sm", data: { turbo_frame: "_top" } %>
+    <%= button_to t("hunches.hunch.useful"), useful_hunch_path(hunch), method: :patch, class: "btn btn-ghost btn-sm" if local_assigns.fetch(:useful, true) %>
+  <% end %>
   <button type="button" class="btn btn-ghost btn-sm" data-action="hunch#dismiss"><%= t("hunches.hunch.dismiss") %></button>
 </footer>
 <%= form_with url: dismiss_hunch_path(hunch), method: :patch, class: "hunch-dismiss" do %>

@@ -120,6 +120,8 @@
         notice: "Metis 正在读懂你，完成后新的预感会出现在这里。"
       dismiss:
         notice: "已忽略这个预感。"
+      do_it:
+        notice: "工作流已启动。"
     settings:
       memories:
         destroy:

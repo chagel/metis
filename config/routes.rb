@@ -85,6 +85,7 @@ Rails.application.routes.draw do
     member do
       patch :useful
       patch :dismiss
+      post :do_it
     end
     collection { post :read_my_mind }
   end
