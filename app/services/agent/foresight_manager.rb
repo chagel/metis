@@ -10,6 +10,7 @@ module Agent
     def self.update(conversation, params) = new(conversation, params).update
     def self.record(conversation, params) = new(conversation, params).record
     def self.pause(conversation, params) = new(conversation, params).pause
+    def self.dismiss(conversation, params) = new(conversation, params).dismiss
 
     def initialize(conversation, params)
       @conversation = conversation
@@ -18,7 +19,8 @@ module Agent
 
     def list
       guarded do
-        { ok: true, directions: directions.order(:created_at).map { |direction| summary(direction) } }
+        { ok: true, directions: directions.order(:created_at).map { |direction| summary(direction) },
+          ready_hunches: hunches.ready.newest_first.map { |hunch| hunch_summary(hunch) } }
       end
     end
 
@@ -52,17 +54,19 @@ module Agent
                          "pause only after #{Direction::QUIET_RUNS_TO_PAUSE}."
         end
         reason = @params["reason"].to_s.strip.presence || raise(Invalid, "Say why it should pause.")
-        user, team = @conversation.user, @conversation.team
-        log = { subject: direction, user: user, team: team, conversation: @conversation, rationale: reason,
-                summary: Decision.summary_for(user) { I18n.t("decisions.summary.direction_pause", title: direction.title) } }
-
-        if Autonomy.acts?(user, team, "direction.pause")
+        act_or_suggest("direction.pause", direction, reason, done: "paused", params: { "op" => "pause", "direction_id" => direction.id }) do
           direction.update!(status: :paused)
-          Decision.record!("direction.pause", **log)
-          { ok: true, action: "paused", id: direction.id }
-        else
-          Decision.record!("direction.pause", status: :proposed, params: { "op" => "pause", "direction_id" => direction.id }, **log) unless Decision.suggested.about(direction).exists?
-          { ok: true, action: "suggested", id: direction.id, note: "Suggested, not done: the operator applies or dismisses it on the Hunches tab." }
+        end
+      end
+    end
+
+    # Sets aside a ready hunch that's outdated or already done, or suggests it while hunch.dismiss is below acting.
+    def dismiss
+      guarded do
+        hunch = hunches.ready.find_by(id: @params["id"].to_i) || raise(Invalid, "No ready hunch with id #{@params["id"].inspect}.")
+        reason = @params["reason"].to_s.strip.presence || raise(Invalid, "Say why it's no longer needed.")
+        act_or_suggest("hunch.dismiss", hunch, reason, done: "set_aside", params: { "op" => "dismiss", "hunch_id" => hunch.id }) do
+          hunch.set_aside!(reason)
         end
       end
     end
@@ -105,6 +109,25 @@ module Agent
       elsif direction.found_in != @conversation.id
         direction.quiet_fires |= [ @conversation.id ]
       end
+    end
+
+    # At an acting level, does it (the block) and logs it; below, logs one open suggestion for the user to decide.
+    def act_or_suggest(kind, subject, reason, done:, params:)
+      user, team = @conversation.user, @conversation.team
+      log = { subject: subject, user: user, team: team, conversation: @conversation, rationale: reason,
+              summary: Decision.summary_for(user) { I18n.t("decisions.summary.#{kind.tr(".", "_")}", title: subject.title) } }
+      if Autonomy.acts?(user, team, kind)
+        yield
+        Decision.record!(kind, **log)
+        { ok: true, action: done, id: subject.id }
+      else
+        Decision.record!(kind, status: :proposed, params: params, **log) unless Decision.suggested.where(kind: kind).about(subject).exists?
+        { ok: true, action: "suggested", id: subject.id, note: "Suggested, not done: the operator decides on the Hunches tab." }
+      end
+    end
+
+    def hunch_summary(hunch)
+      hunch.slice(:id, :title, :why_now, :direction_id).merge(memory_id: hunch.source_memory_id, prepared_at: hunch.created_at.iso8601)
     end
 
     def summary(direction)

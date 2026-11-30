@@ -17,6 +17,7 @@ module DecisionKind
     Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day, streak: 5, handler: "UserMemory"),
     Kind.new(key: "direction.pause", start: :propose, window: 1.day, streak: 5, ceiling: :act_with_undo, handler: "Direction"),
     Kind.new(key: "hunch.prepare", start: :prepare, window: nil),
+    Kind.new(key: "hunch.dismiss", start: :propose, window: 1.day, streak: 5, ceiling: :act_with_undo, handler: "Hunch"),
     Kind.new(key: "skill.publish", start: :propose, window: nil),
     Kind.new(key: "workflow.gate", start: :propose, window: nil),
     Kind.new(key: "workflow.start", start: :propose, window: nil)

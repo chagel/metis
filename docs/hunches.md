@@ -58,6 +58,14 @@ grant it connectors on its routine form if a direction needs them. Only a
 foresight run may call `update_direction`, `pause_direction` and `record_hunch`
 unattended (`Foresight::WRITE_OPS`); adding a direction is a chat action.
 
+**Setting a hunch aside.** `metis_list_directions` also returns
+`ready_hunches`. When one is clearly outdated or already done, Foresight calls
+`metis_dismiss_hunch` with why. Below acting (`hunch.dismiss` starts at
+propose) the card shows "Metis suggests setting this aside" with Set aside /
+Keep; at act with undo Foresight sets it aside itself. A set-aside hunch is
+`expired` with the reason in `dismiss_reason`, so it counts for nothing in the
+outcome stats; Undo makes it ready again (`Hunch#undo!`).
+
 **Pausing a direction.** `metis_update_direction` takes `found_new`; a quiet
 fire adds its conversation id to the direction's `quiet_fires` (a set, so a
 fire counts once however its updates interleave with another's; `quiet_runs`

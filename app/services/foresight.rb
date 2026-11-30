@@ -9,7 +9,7 @@ module Foresight
   PURPOSE = "foresight".freeze
   CRON = "0 6 * * *".freeze
   NAME = "Foresight".freeze
-  WRITE_OPS = %w[update_direction pause_direction record_hunch].freeze
+  WRITE_OPS = %w[update_direction pause_direction record_hunch dismiss_hunch].freeze
 
   PROMPT = <<~MD.freeze
     Foresight run. Work out what I'm likely to need soon and have it ready.

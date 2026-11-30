@@ -11,6 +11,7 @@ en:
       gone: "What this changed is gone, so there is nothing to undo."
       superseded: "This memory has changed since; undo the latest change first."
       not_paused: "That direction is already active again."
+      not_set_aside: "That hunch is no longer set aside."
       reason: "Undid the memory review"
     apply:
       button: "Apply"
@@ -19,6 +20,7 @@ en:
       gone: "That memory is gone, so there is nothing to apply."
       superseded: "That memory has changed since the review suggested this."
       not_active: "That direction isn't active any more."
+      not_ready: "That hunch isn't waiting any more."
       reason: "Applied the memory review's suggestion"
       none: "none"
     summary:
@@ -26,11 +28,13 @@ en:
       gate: "%{step} is ready for review in %{run}"
       skill: "Proposed the skill %{slug}"
       direction_pause: "Pause the direction “%{title}”"
+      hunch_dismiss: "Set aside “%{title}”"
     kinds:
       memory:
         write: "Memory review"
       hunch:
         prepare: "Hunch"
+        dismiss: "Hunch tidy"
       skill:
         publish: "Skill proposal"
       direction:

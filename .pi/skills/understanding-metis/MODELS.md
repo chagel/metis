@@ -663,7 +663,7 @@ scope :suggested                       # proposed, open, with params
 after_update_commit                    # outcome set → Autonomy.tally!
 def self.record!(kind, subject:, user:, team:, summary:, status: :done, ...)  # never raises
 def self.summary_for(user, &)          # the user's language, not the job's
-def self.settle!(subject, outcome)     # the latest open decision about it; never raises
+def self.settle!(subject, outcome, kind: nil)  # the latest open decision about it (of that kind); never raises
 def self.settle_all!(subjects, outcome, in_window: false)
 def self.settle_due!                   # hourly: open past undo_until → kept (a suggestion → expired)
 def self.prune!                        # daily: settled, older than RETENTION
@@ -696,8 +696,8 @@ def promote! / lower! / snooze! / never! / allow!
 ```
 
 `DecisionKind` is a plain module: `Kind = Data.define(:key, :start, :window, :streak, :ceiling, :handler)`
-(`handler`: the model whose `apply_suggestion!` applies a suggestion: `UserMemory`, `Direction`)
-(`streak` set = the kind climbs: `memory.write` and `direction.pause`, 5, up to act with undo),
+(`handler`: the model whose `apply_suggestion!` applies a suggestion: `UserMemory`, `Direction`, `Hunch`)
+(`streak` set = the kind climbs: `memory.write`, `direction.pause`, `hunch.dismiss`, 5, up to act with undo),
 `ALL` keyed by kind, `fetch(key)`, `climbing`, `acting?(level)`. Hooks: `MemoryChange` (by review) and
 `Hunch` log on create; `Task` logs a gate on `awaiting_approval` and settles it
 on approve / request changes / reject; `Agent::SkillManager.propose` calls
@@ -753,6 +753,10 @@ def self.outcome_counts(hunches)      # used / dismissed / expired, used_rate
 def self.outcome_stats(user, team)    # + cost_per_used over every foresight run (nil if unpriced)
 def use!                      # Useful, or the first message of a chat continued from it
 def dismiss!(reason = nil)
+def self.apply_suggestion!(decision)  # a hunch.dismiss suggestion: set_aside! if still ready
+def set_aside!(reason)                # Metis takes it off the list: expired, own decision settled expired
+def undo!                             # Decision#undo! of a set-aside: ready again, own decision reopened
+def log_kind                          # its own decision's kind: action kind, else hunch.prepare
 def proposal?                 # has an action
 def do_it!                    # starts the proposed workflow run; raises CannotAct if it's gone
 def prompt                    # prefixed to the first message of a continued chat

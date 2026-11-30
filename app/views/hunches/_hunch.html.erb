@@ -23,5 +23,9 @@
   </div>
   <button type="button" class="hunch-more-toggle" data-hunch-clip-target="toggle" data-action="hunch-clip#toggle" hidden
           data-more="<%= t(".show_more") %>" data-less="<%= t(".show_less") %>"><%= t(".show_more") %></button>
+  <% if hunch.ready? && (suggestion = local_assigns[:set_aside].to_h[hunch.id]) %>
+    <%= render "decisions/suggestion", decision: suggestion, lead: t("hunches.hunch.set_aside_suggested"),
+          apply_label: t("hunches.hunch.set_aside"), dismiss_label: t("hunches.hunch.keep") %>
+  <% end %>
   <%= render "hunches/actions", hunch: hunch if hunch.ready? %>
 </article>

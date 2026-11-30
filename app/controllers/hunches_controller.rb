@@ -16,6 +16,9 @@ class HunchesController < ApplicationController
     @stats = Hunch.outcome_stats(current_user, current_team) if @filter == :history
     @hunches = filtered.newest_first.includes(:direction, :source_memory).limit(@filter == :history ? 50 : nil).load
     @last_run = Foresight.last_run_for(current_user, current_team)
+    unless @filter == :history
+      @set_aside_suggestions = Decision.for(current_user, current_team).suggested.where(kind: "hunch.dismiss").index_by { it.params["hunch_id"] }
+    end
   end
 
   # Fires foresight now, focused on one direction when one is selected; its

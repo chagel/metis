@@ -95,11 +95,34 @@ class Hunch < ApplicationRecord
       lock!
       raise CannotAct, I18n.t("hunches.do_it.not_ready") unless ready?
 
-      Decision.settle!(self, :accepted_unchanged)
+      Decision.settle!(self, :accepted_unchanged, kind: log_kind)
       use!
       WorkflowRun.start(team: team, user: user, workflow: workflow, project: project, input: proposed_input,
                         title: title.truncate(Conversation::TITLE_MAX), trigger_summary: I18n.t("hunches.do_it.trigger"))
     end
+  end
+
+  def self.apply_suggestion!(decision)
+    hunch = self.for(decision.user, decision.team).lock.find_by(id: decision.params["hunch_id"])
+    raise Decision::CannotApply, I18n.t("decisions.apply.not_ready") unless hunch&.ready?
+
+    hunch.set_aside!(decision.rationale)
+  end
+
+  # Metis taking an outdated hunch off the list: it counts for nothing, like one left to expire.
+  def set_aside!(reason)
+    transaction do
+      update!(status: :expired, dismiss_reason: reason, outcome_at: Time.current)
+      Decision.settle!(self, :expired, kind: log_kind)
+    end
+  end
+
+  # Reverses Metis setting it aside (Decision#undo!): ready again, its own decision reopened.
+  def undo!
+    raise Decision::CannotUndo, I18n.t("decisions.undo.not_set_aside") unless expired?
+
+    update!(status: :ready, dismiss_reason: nil, outcome_at: nil)
+    Decision.where(kind: log_kind).about(self).update_all(outcome: nil, outcome_at: nil, updated_at: Time.current)
   end
 
   def dismiss!(reason = nil)
@@ -116,9 +139,10 @@ class Hunch < ApplicationRecord
     lines.join("\n")
   end
 
+  def log_kind = proposal? ? action["kind"] : "hunch.prepare"
+
   def log_decision(at: Time.current)
-    kind, status = proposal? ? [ action["kind"], :proposed ] : [ "hunch.prepare", :done ]
-    Decision.record!(kind, status: status, subject: self, user: user, team: team, conversation: conversation,
+    Decision.record!(log_kind, status: proposal? ? :proposed : :done, subject: self, user: user, team: team, conversation: conversation,
                      summary: title, rationale: why_now, evidence: evidence, at: at)
   end
 
@@ -134,7 +158,7 @@ class Hunch < ApplicationRecord
   # A proposal continued in chat instead of done as proposed was reworked.
   def settle_decision
     outcome = used? && proposal? ? :accepted_edited : OUTCOMES[status]
-    outcome && Decision.settle!(self, outcome)
+    outcome && Decision.settle!(self, outcome, kind: log_kind)
   end
 
   def show_live
