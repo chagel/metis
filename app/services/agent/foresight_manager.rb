@@ -47,7 +47,7 @@ module Agent
 
         hunch = hunches.new(
           title: @params["title"], body: @params["body"], why_now: @params["why_now"],
-          evidence: evidence, conversation: @conversation,
+          evidence: evidence, conversation: @conversation, action: action,
           impact: choice(:impact, Hunch.impacts), confidence: choice(:confidence, Hunch.confidences),
           direction: directions.find_by(id: @params["direction_id"]),
           source_memory: UserMemory.for(@conversation.user, @conversation.team).where(kind: %i[goal commitment]).find_by(id: @params["memory_id"])
@@ -82,6 +82,19 @@ module Agent
         url = source["url"].to_s.strip
         { "title" => source["title"].to_s.strip.presence, "url" => url }.compact if url.match?(%r{\Ahttps?://})
       end.first(10)
+    end
+
+    def action
+      spec = @params["action"].presence or return
+      raise Invalid, "action.kind must be one of: #{Hunch::ACTION_KINDS.join(", ")}." unless Hunch::ACTION_KINDS.include?(spec["kind"])
+
+      team = @conversation.team
+      workflow = team.workflows.enabled.named(spec["workflow"]).first or
+        raise Invalid, "No enabled workflow named #{spec["workflow"].to_s.inspect} on this team."
+      name = spec["project"].presence
+      project = name ? team.projects.named(name).first : workflow.default_project
+      project or raise Invalid, name ? "No project named #{name.to_s.inspect} on this team." : "Name a project to run #{workflow.name.inspect} on, or set the workflow's default project."
+      { "kind" => spec["kind"], "workflow_id" => workflow.id, "project_id" => project.id, "input" => spec["input"].to_s.strip.presence }.compact
     end
 
     def choice(key, options)

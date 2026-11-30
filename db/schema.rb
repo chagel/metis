@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -177,6 +177,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030000) do
     t.text "dismiss_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "action"
     t.index ["conversation_id"], name: "index_hunches_on_conversation_id"
     t.index ["direction_id"], name: "index_hunches_on_direction_id"
     t.index ["source_memory_id"], name: "index_hunches_on_source_memory_id"

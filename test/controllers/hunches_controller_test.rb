@@ -239,4 +239,37 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     get hunches_path(view: "history")
     assert_select ".hunch-cards[id]", count: 0
   end
+
+  test "a proposal offers Do it, which starts the run and opens it" do
+    project = @team.projects.create!(name: "Metis")
+    workflow = @team.workflows.create!(name: "Ship", steps: [ { "name" => "Build", "prompt" => "Build it" } ])
+    item = hunch(action: { "kind" => "workflow.start", "workflow_id" => workflow.id, "project_id" => project.id, "input" => "Fix #12" })
+
+    get hunches_path
+    assert_select ".hunch-proposes", text: /Ship/
+    assert_select ".hunch-input", text: "Fix #12"
+    assert_select "form[action='#{do_it_hunch_path(item)}'] button", text: "Do it"
+    assert_select ".hunch-actions a", text: "Edit in chat"
+
+    post do_it_hunch_path(item)
+
+    run = WorkflowRun.sole
+    assert_redirected_to conversation_path(run.conversation)
+    assert item.reload.used?
+  end
+
+  test "a proposal whose workflow is gone offers only chat, and do it says so and starts nothing" do
+    item = hunch(action: { "kind" => "workflow.start", "workflow_id" => 0, "project_id" => 0 })
+
+    get hunches_path
+    assert_select ".hunch-proposes", text: /gone or turned off/
+    assert_select "form[action='#{do_it_hunch_path(item)}']", count: 0
+    assert_select ".hunch-actions a", text: "Edit in chat"
+
+    post do_it_hunch_path(item)
+
+    assert_redirected_to hunches_path
+    assert_match "gone", flash[:alert]
+    assert item.reload.ready?
+  end
 end

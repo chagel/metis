@@ -77,5 +77,28 @@ module Agent
       Direction.create!(user: @user, team: @team, title: "Payments")
       assert_equal [ "Renewals", "Payments" ], call(:list)[:directions].map { |d| d["title"] }
     end
+
+    test "a hunch can carry a workflow to start, checked and stored by id" do
+      project = @team.projects.create!(name: "Metis")
+      workflow = @team.workflows.create!(name: "Ship", default_project: project, steps: [ { "name" => "Build", "prompt" => "Build it" } ])
+
+      result = call(:record, hunch_params("action" => { "kind" => "workflow.start", "workflow" => "Ship", "input" => "Fix #12" }))
+
+      assert result[:ok], result[:error]
+      action = Hunch.find(result[:id]).action
+      assert_equal({ "kind" => "workflow.start", "workflow_id" => workflow.id, "project_id" => project.id, "input" => "Fix #12" }, action)
+      assert_equal "workflow.start", Decision.sole.kind
+      assert Decision.sole.proposed?
+    end
+
+    test "an action naming no enabled workflow, or no project, is refused" do
+      @team.workflows.create!(name: "Off", enabled: false)
+      @team.workflows.create!(name: "Loose")
+
+      assert_match "No enabled workflow", call(:record, hunch_params("action" => { "kind" => "workflow.start", "workflow" => "Off" }))[:error]
+      assert_match "Name a project", call(:record, hunch_params("action" => { "kind" => "workflow.start", "workflow" => "Loose" }))[:error]
+      assert_match "action.kind", call(:record, hunch_params("action" => { "kind" => "message.send" }))[:error]
+      assert_equal 0, Hunch.count
+    end
   end
 end

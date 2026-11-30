@@ -5,6 +5,9 @@ class Hunch < ApplicationRecord
   MAX_PER_RUN = 3
   TTL = 14.days
   OUTCOMES = { "used" => :accepted_unchanged, "dismissed" => :rejected }.freeze
+  ACTION_KINDS = %w[workflow.start].freeze
+
+  class CannotAct < StandardError; end
 
   enum :impact,     { low: 0, medium: 1, high: 2 }, prefix: true
   enum :confidence, { low: 0, medium: 1, high: 2 }, prefix: true
@@ -16,7 +19,8 @@ class Hunch < ApplicationRecord
   belongs_to :source_memory, class_name: "UserMemory", optional: true
   belongs_to :conversation, optional: true
 
-  encrypts :body, :why_now, :dismiss_reason
+  serialize :action, coder: JSON
+  encrypts :body, :why_now, :dismiss_reason, :action
 
   validates :title, presence: true, length: { maximum: 160 }
   validates :body, presence: true
@@ -79,6 +83,25 @@ class Hunch < ApplicationRecord
     update!(status: :used, outcome_at: Time.current)
   end
 
+  def proposal? = action.present?
+
+  def proposed_workflow = @proposed_workflow ||= Workflow.enabled.find_by(team_id: team_id, id: action.to_h["workflow_id"])
+  def proposed_project = @proposed_project ||= Project.find_by(team_id: team_id, id: action.to_h["project_id"])
+
+  def do_it!
+    workflow = proposed_workflow or raise CannotAct, I18n.t("hunches.do_it.workflow_gone")
+    project = proposed_project or raise CannotAct, I18n.t("hunches.do_it.project_gone")
+    transaction do
+      lock!
+      raise CannotAct, I18n.t("hunches.do_it.not_ready") unless ready?
+
+      Decision.settle!(self, :accepted_unchanged)
+      use!
+      WorkflowRun.start(team: team, user: user, workflow: workflow, project: project, input: proposed_input,
+                        title: title.truncate(Conversation::TITLE_MAX), trigger_summary: I18n.t("hunches.do_it.trigger"))
+    end
+  end
+
   def dismiss!(reason = nil)
     update!(status: :dismissed, dismiss_reason: reason.to_s.strip.presence, outcome_at: Time.current)
   end
@@ -89,18 +112,29 @@ class Hunch < ApplicationRecord
     lines += [ "", "#{I18n.t("hunches.prompt.why_now")} #{why_now}" ] if why_now.present?
     sources = Array(evidence).filter_map { |e| e["url"].presence && "- [#{e["title"].presence || e["url"]}](#{e["url"]})" }
     lines += [ "", I18n.t("hunches.prompt.evidence"), *sources ] if sources.any?
+    lines += proposal_lines if proposal? && proposed_workflow
     lines.join("\n")
   end
 
   def log_decision(at: Time.current)
-    Decision.record!("hunch.prepare", subject: self, user: user, team: team, conversation: conversation,
+    kind, status = proposal? ? [ action["kind"], :proposed ] : [ "hunch.prepare", :done ]
+    Decision.record!(kind, status: status, subject: self, user: user, team: team, conversation: conversation,
                      summary: title, rationale: why_now, evidence: evidence, at: at)
   end
 
+  def proposed_input = action.to_h["input"].presence
+
   private
 
+  def proposal_lines
+    lines = [ "", I18n.t("hunches.prompt.proposes", workflow: proposed_workflow.name, project: proposed_project&.name) ]
+    proposed_input ? lines + [ I18n.t("hunches.prompt.proposed_input"), "", proposed_input ] : lines
+  end
+
+  # A proposal continued in chat instead of done as proposed was reworked.
   def settle_decision
-    (outcome = OUTCOMES[status]) && Decision.settle!(self, outcome)
+    outcome = used? && proposal? ? :accepted_edited : OUTCOMES[status]
+    outcome && Decision.settle!(self, outcome)
   end
 
   def show_live

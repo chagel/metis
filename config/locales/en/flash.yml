@@ -127,6 +127,8 @@ en:
         notice: "Metis is reading your mind. New hunches appear here when it finishes."
       dismiss:
         notice: "Hunch dismissed."
+      do_it:
+        notice: "Workflow started."
     settings:
       memories:
         destroy:

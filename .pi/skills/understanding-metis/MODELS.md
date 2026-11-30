@@ -705,8 +705,10 @@ belongs_to :user
 belongs_to :direction, optional: true                         # FK nullify
 belongs_to :source_memory, class_name: "UserMemory", optional: true
 belongs_to :conversation, optional: true                      # the foresight run
-encrypts :body, :why_now, :dismiss_reason
+serialize :action, coder: JSON
+encrypts :body, :why_now, :dismiss_reason, :action
 # title, evidence (jsonb [{ title, url }]), outcome_at
+# action: { kind: "workflow.start", workflow_id, project_id, input } makes it a proposal
 scope :newest_first
 scope :best_first             # impact desc, then newest (home page)
 def self.expire_stale!        # hourly; rebroadcasts each owner's badge
@@ -716,6 +718,8 @@ def self.outcome_counts(hunches)      # used / dismissed / expired, used_rate
 def self.outcome_stats(user, team)    # + cost_per_used over every foresight run (nil if unpriced)
 def use!                      # Useful, or the first message of a chat continued from it
 def dismiss!(reason = nil)
+def proposal?                 # has an action
+def do_it!                    # starts the proposed workflow run; raises CannotAct if it's gone
 def prompt                    # prefixed to the first message of a continued chat
 ```
 

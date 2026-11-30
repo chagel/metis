@@ -17,6 +17,7 @@ it starts at, and its window (risk tiers arrive with promotion, slice 4):
 | `hunch.prepare` | Foresight records a hunch | prepare | Used = kept, dismissed = rejected, expired = expired |
 | `skill.publish` | The review proposes a skill (`metis_propose_skill`) | propose | Enabled = kept; deleted = rejected |
 | `workflow.gate` | A step parks at an approval gate | propose | Approve = kept, request changes = edited, reject = rejected |
+| `workflow.start` | Foresight records a hunch with a workflow to start (logged instead of `hunch.prepare`) | propose | Do it = kept, continued in chat = edited, dismissed = rejected, expired = expired |
 
 Levels: `prepare`, `propose`, `act_with_undo`, `act_silently`. Status:
 `proposed` (waiting for the user) or `done` (acted, or work prepared). Outcome:
@@ -57,8 +58,23 @@ logged.
 every decision newest first, 50 a page with an Older link, with its kind, level, why, sources, a link to the run, and its outcome,
 plus the last 30 days' outcome counts.
 
+## Proposals with actions
+
+A hunch can carry an `action` (encrypted JSON on `hunches.action`), making it a
+proposal: Foresight passes `action: { kind: "workflow.start", workflow, project?,
+input? }` to `metis_record_hunch`, and `Agent::ForesightManager` checks the
+workflow is enabled and a project resolves, storing their ids. The card says
+what Do it will start, shows the input, and offers **Do it** and **Edit in
+chat** (whose prompt carries the same workflow, project and input);
+`Hunch#do_it!` starts the run (`WorkflowRun.start`, autostart, with the
+prepared input) and marks the hunch used, once: it locks the hunch and
+rechecks it's still ready. A workflow turned off or a project
+deleted since refuses with nothing started (`Hunch::CannotAct`). Foresight
+can't start a run itself, so every proposal waits for the user.
+
 ## Not yet
 
-Proposals with actions, per-kind levels with promotion and demotion (an
-undo moving a kind down a level), and external actions: slices 3–5 of the P4
+Per-kind levels with promotion and demotion (an undo moving a kind down a
+level; a level check before HostBridge acts), `skill.publish` and
+`routine.change` as hunch actions, and external actions: slices 4–5 of the P4
 spec.

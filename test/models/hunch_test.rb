@@ -59,4 +59,57 @@ class HunchTest < ActiveSupport::TestCase
     assert_equal [ "hunches_ready", "direction_#{direction.id}_hunches" ], streams.map { it["target"] }
     assert streams.all? { it["action"] == "prepend" }
   end
+
+  def proposal(workflow_attrs = {})
+    project = @team.projects.create!(name: "Metis")
+    workflow = @team.workflows.create!({ name: "Ship", steps: [ { "name" => "Build", "prompt" => "Build it" } ] }.merge(workflow_attrs))
+    hunch(action: { "kind" => "workflow.start", "workflow_id" => workflow.id, "project_id" => project.id, "input" => "Fix #12" })
+  end
+
+  test "do it starts the proposed workflow with the prepared input and settles the proposal as accepted" do
+    item = proposal
+    run = item.do_it!
+
+    assert item.reload.used?
+    assert_equal "Fix #12", run.input
+    assert_equal "Fix #12\n\nBuild it", run.tasks.sole.prompt
+    assert run.pending?
+    decision = Decision.about(item).sole
+    assert_equal [ "workflow.start", "proposed", "accepted_unchanged" ], [ decision.kind, decision.status, decision.outcome ]
+  end
+
+  test "a proposal continued in chat instead is accepted edited; dismissed is rejected" do
+    edited = proposal
+    edited.use!
+    assert_equal "accepted_edited", Decision.about(edited).sole.outcome
+
+    plain = hunch
+    plain.use!
+    assert_equal "accepted_unchanged", Decision.about(plain).sole.outcome
+  end
+
+  test "do it from two stale copies starts the run once" do
+    first = proposal
+    stale = Hunch.find(first.id)
+
+    first.do_it!
+    error = assert_raises(Hunch::CannotAct) { stale.do_it! }
+    assert_match "already handled", error.message
+    assert_equal 1, WorkflowRun.count
+  end
+
+  test "continuing a proposal in chat carries what Do it would start, input included" do
+    prompt = proposal.prompt
+
+    assert_includes prompt, "You proposed starting the workflow \"Ship\" on Metis."
+    assert_includes prompt, "With this input:\n\nFix #12"
+  end
+
+  test "do it refuses a workflow since turned off, and leaves the hunch ready" do
+    item = proposal(enabled: false)
+
+    assert_raises(Hunch::CannotAct) { item.do_it! }
+    assert item.reload.ready?
+    assert_equal 0, WorkflowRun.count
+  end
 end
