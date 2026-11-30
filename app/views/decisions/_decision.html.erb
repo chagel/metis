@@ -16,6 +16,7 @@
   <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
   <%= render "hunches/sources", evidence: decision.evidence %>
   <% if decision.suggestion_open? %>
+    <%= render "decisions/changes", decision: decision %>
     <footer class="hunch-actions"><%= render "decisions/respond", decision: decision %></footer>
   <% elsif decision.undoable? %>
     <footer class="hunch-actions">

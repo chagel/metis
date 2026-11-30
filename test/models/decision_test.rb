@@ -215,9 +215,10 @@ class DecisionTest < ActiveSupport::TestCase
     assert_raises(Decision::CannotUndo) { decision.undo! }
   end
 
-  def suggest(op, memory: nil, attrs: nil)
+  def suggest(op, memory: nil, attrs: nil, changes: nil)
     Decision.record!("memory.write", status: :proposed, subject: memory || @review, user: @user, team: @team, summary: "s",
-                     params: { "op" => op, "memory_id" => memory&.id, "change_id" => memory&.memory_changes&.pick(:id), "attrs" => attrs }.compact)
+                     params: { "op" => op, "memory_id" => memory&.id, "change_id" => memory&.memory_changes&.pick(:id),
+                               "attrs" => attrs, "changes" => changes }.compact)
   end
 
   test "applying a suggestion makes the change as the user's and counts as kept" do
@@ -233,7 +234,7 @@ class DecisionTest < ActiveSupport::TestCase
 
   test "a suggestion for a memory edited since, or already answered, is refused and changes nothing" do
     memory = UserMemory.create!(user: @user, team: @team, content: "lives in Paris", kind: :fact)
-    stale = suggest("updated", memory: memory, attrs: { "content" => "lives in Lyon" })
+    stale = suggest("updated", memory: memory, changes: { "content" => [ "lives in Paris", "lives in Lyon" ] })
     travel 1.minute do
       memory.edit_by_user(content: "lives in Rome")
     end

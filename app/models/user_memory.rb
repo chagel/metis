@@ -65,7 +65,11 @@ class UserMemory < ApplicationRecord
         found
       end
     memory.changed_by(:user, reason: I18n.t("decisions.apply.reason"))
-    params["op"] == "forgotten" ? memory.destroy! : memory.update!(params["attrs"].to_h.slice(*SNAPSHOT))
+    case params["op"]
+    when "created" then memory.update!(params["attrs"])
+    when "updated" then memory.update!(params["changes"].transform_values(&:last))
+    else memory.destroy!
+    end
   end
 
   def confirm!

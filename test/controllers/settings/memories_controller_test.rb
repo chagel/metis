@@ -190,4 +190,15 @@ class Settings::MemoriesControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".memory-suggestions", count: 0
   end
+
+  test "a suggested edit shows each field it would change before Apply" do
+    memory(content: "renew the lease", kind: :commitment, due_on: Date.new(2026, 12, 3)).then do |lease|
+      Autonomy.create!(user: @user, team: @team, kind: "memory.write", level: :propose)
+      review = @user.conversations.create!(team: @team, routine: MemoryReview.ensure_for(@user, @team))
+      Agent::MemoryManager.update(review, "id" => lease.id, "due" => "")
+    end
+
+    get memories_path
+    assert_select ".memory-suggestion .decision-changes li", text: "Due on: 2026-12-03 → none"
+  end
 end

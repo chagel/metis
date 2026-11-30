@@ -652,7 +652,7 @@ belongs_to :team
 belongs_to :user
 belongs_to :conversation, optional: true   # the run that decided it; FK nullify
 serialize :params, coder: JSON
-encrypts :summary, :rationale, :params   # params: what a suggestion would do ({ op: created|updated|forgotten, memory_id, change_id, attrs })
+encrypts :summary, :rationale, :params   # params: what a suggestion would do ({ op: created|updated|forgotten, memory_id, change_id, attrs | changes: { field => [from, to] } })
 # kind (DecisionKind key: memory.write / hunch.prepare / skill.publish / workflow.gate / workflow.start),
 # evidence (jsonb [{ title, url }]), subject_gid (GlobalID, not a polymorphic owner),
 # decided_at, undo_until (end of the kind's window: undo an action, apply a suggestion), outcome_at

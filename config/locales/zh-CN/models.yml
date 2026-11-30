@@ -15,6 +15,7 @@
       gone: "这条记忆已不存在，无需采纳。"
       superseded: "记忆整理提出建议后，这条记忆又有改动。"
       reason: "采纳了记忆整理的建议"
+      none: "无"
     summary:
       memory: "%{action}：%{content}"
       gate: "%{run} 中的 %{step} 等待审阅"

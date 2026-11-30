@@ -99,8 +99,13 @@ module Agent
       raise Invalid, "Due must be a date like 2026-12-03."
     end
 
+    # The row lock makes the memory and its latest change one consistent read for a suggestion.
     def find
-      memories.find_by(id: @params["id"].to_i) || raise(Invalid, "No memory with id #{@params["id"].inspect}.")
+      UserMemory.transaction do
+        memory = memories.lock.find_by(id: @params["id"].to_i) || raise(Invalid, "No memory with id #{@params["id"].inspect}.")
+        @seen_change_id = memory.memory_changes.pick(:id)
+        memory
+      end
     end
 
     def choice(key, options, default: nil)
@@ -122,7 +127,7 @@ module Agent
 
     def suggesting? = review? && !Autonomy.acts?(@conversation.user, @conversation.team, "memory.write")
 
-    # op is the MemoryChange action it would record; change_id pins the memory as seen.
+    # op is the MemoryChange action it would record; change_id pins the memory as seen; changes are [from, to].
     def suggest(memory, op)
       return failure(memory.errors.full_messages.join("; ")) unless op == "forgotten" || memory.valid?
 
@@ -131,8 +136,9 @@ module Agent
         "memory.write", status: :proposed, subject: memory.persisted? ? memory : @conversation, user: user,
         team: @conversation.team, conversation: @conversation, rationale: @params["reason"],
         summary: MemoryChange.summary(user, op, memory.content),
-        params: { "op" => op, "memory_id" => memory.id, "change_id" => (memory.memory_changes.pick(:id) if memory.persisted?),
-                  "attrs" => (memory.snapshot unless op == "forgotten") }.compact
+        params: { "op" => op, "memory_id" => memory.id, "change_id" => @seen_change_id,
+                  "attrs" => (memory.snapshot if op == "created"),
+                  "changes" => (memory.changes.slice(*UserMemory::SNAPSHOT) if op == "updated") }.compact
       )
       return failure("Something went wrong saving the suggestion.") unless decision
 

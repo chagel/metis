@@ -15,6 +15,7 @@ en:
       gone: "That memory is gone, so there is nothing to apply."
       superseded: "That memory has changed since the review suggested this."
       reason: "Applied the memory review's suggestion"
+      none: "none"
     summary:
       memory: "%{action}: %{content}"
       gate: "%{step} is ready for review in %{run}"

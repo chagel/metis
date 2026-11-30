@@ -40,6 +40,7 @@
             <div class="memory-suggestion" id="<%= dom_id(decision) %>">
               <p class="memory-suggestion-summary"><%= decision.summary %></p>
               <% if decision.rationale.present? %><p class="hunch-why"><%= decision.rationale %></p><% end %>
+              <%= render "decisions/changes", decision: decision %>
               <div class="hunch-actions"><%= render "decisions/respond", decision: decision %></div>
             </div>
           <% end %>

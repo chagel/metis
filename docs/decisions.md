@@ -64,7 +64,10 @@ next; until then a kind only moves down.
 **The review at propose.** Once an undo drops `memory.write` to propose, the
 nightly review's `metis_remember` / `metis_update_memory` / `metis_forget`
 change nothing: `Agent::MemoryManager` logs each as a proposed decision with
-`params` (`op`: the change it would record, `memory_id`, `change_id` of the memory as seen, `attrs`) and tells the agent it was suggested.
+`params` (`op`: the change it would record, `memory_id`, `change_id` of the
+memory as read under its row lock, `attrs` for a new memory, `changes` as
+`[from, to]` per field for an edit) and tells the agent it was suggested. Each
+suggestion shows the fields it would change; Apply changes only those.
 Suggestions are listed on the memory page and on Activity with **Apply** and
 **Dismiss** (`POST /hunches/activity/:id/apply|dismiss`). `Decision#apply!`
 makes the change as the user's (`UserMemory.apply_suggestion!`), refusing one
@@ -74,10 +77,13 @@ writes are the user's own and never suggested.
 
 ## Backfill
 
-`BackfillDecisions` (a data migration) logged the 90 days before the log
-existed: review writes (settled from what the user did in the window),
+`BackfillDecisionsOnCurrentSchema` (a data migration) logs the 90 days before
+the log existed: review writes (settled from what the user did in the window),
 hunches, workflow gates and open skill proposals, skipping anything already
-logged.
+logged. It uses the live models, so it runs after every migration they read;
+the original `BackfillDecisions` is now a no-op (an upgrade from before the log
+ran it before `autonomies` existed). A data migration that uses live models
+must come after any schema change they depend on.
 
 ## Surface
 
