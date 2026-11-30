@@ -23,8 +23,7 @@ module Agent
       guarded do
         { ok: true, directions: directions.order(:created_at).map { |direction| summary(direction) },
           ready_hunches: hunches.ready.newest_first.map { |hunch| hunch_summary(hunch) },
-          recent_chats: Conversation.recent_chat_titles(@conversation.user, @conversation.team, since: RECENT_CHATS.ago,
-                                                        shared_only: !@conversation.visibility_personal?) }
+          recent_chats: Conversation.recent_chat_titles(@conversation.user, @conversation.team, since: RECENT_CHATS.ago) }
       end
     end
 
