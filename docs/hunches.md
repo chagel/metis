@@ -55,8 +55,15 @@ and a spent `UnattendedBudget` (marked, not retried).
 Every foresight fire is an unattended run (`docs/unattended-runs.md`). It
 starts with no grants, so it researches with web search and fetch only;
 grant it connectors on its routine form if a direction needs them. Only a
-foresight run may call `update_direction` and `record_hunch` unattended
-(`Foresight::WRITE_OPS`); adding a direction is a chat action.
+foresight run may call `update_direction`, `pause_direction` and `record_hunch`
+unattended (`Foresight::WRITE_OPS`); adding a direction is a chat action.
+
+**Pausing a direction.** When a direction has turned up nothing new across
+several runs, Foresight calls `metis_pause_direction` with why. Below acting
+(`direction.pause` starts at propose) that's a suggestion, shown in the
+direction's header with Apply / Dismiss; at act with undo it pauses the
+direction itself, and resuming it within a day undoes the pause
+(`docs/decisions.md`).
 Runs count against `UnattendedBudget`.
 
 ## Hunch

@@ -341,7 +341,8 @@ workflow to start (`workflow.start`), shown with **Do it**. Each kind has a
 level per user (`Autonomy`): an undo or reject drops an acting kind a level,
 and the review at propose suggests memory changes the user applies; a streak
 of kept ones earns a promotion card on the home page, and `/settings/autonomy`
-moves levels by hand. Shown on the Hunches
+moves levels by hand. Foresight can also pause (or suggest pausing) a direction
+that keeps finding nothing (`direction.pause`). Shown on the Hunches
 tab's **Activity** view (`DecisionsController`). See
 [`docs/decisions.md`](docs/decisions.md).
 

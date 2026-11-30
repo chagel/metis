@@ -71,6 +71,7 @@ zh-CN:
       proposes: "你提议在 %{project} 上启动工作流「%{workflow}」。"
       proposed_input: "输入如下："
   directions:
+    pause_suggested: "Metis 建议暂停这个方向："
     title_label: "关注"
     title_placeholder: "例如：主动式智能体"
     brief_label: "关注什么，为什么"

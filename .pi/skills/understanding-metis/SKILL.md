@@ -327,7 +327,9 @@ per user and team (`Autonomy`, default the kind's start): kept outcomes build
 a streak, an undo or reject at an acting level drops the kind one level. With
 `memory.write` at propose the review's memory tools suggest instead of
 writing; the user applies or dismisses each on the memory page or Activity.
-A streak of kept outcomes (5 for memory; only `memory.write` climbs so far)
+Foresight can pause a direction that keeps finding nothing (`metis_pause_direction`,
+kind `direction.pause`, starting at propose: a suggestion in the direction's header).
+A streak of kept outcomes (5; `memory.write` and `direction.pause` climb)
 earns a home-page promotion card (Yes / Not now / Never), and
 `/settings/autonomy` moves levels by hand. Kinds live in
 code (`DecisionKind`: starting level and window). A decision settles into an

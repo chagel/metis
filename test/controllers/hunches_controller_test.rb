@@ -272,4 +272,15 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert_match "gone", flash[:alert]
     assert item.reload.ready?
   end
+
+  test "a direction's page shows Metis's suggestion to pause it, with Apply and Dismiss" do
+    direction = Direction.create!(user: @user, team: @team, title: "Payments")
+    suggestion = Decision.record!("direction.pause", status: :proposed, subject: direction, user: @user, team: @team,
+                                  summary: "Pause", rationale: "Nothing new in three runs", params: { "op" => "pause", "direction_id" => direction.id })
+
+    get hunches_path(direction: direction.id)
+
+    assert_select ".hdir-suggestion-text", text: /Nothing new in three runs/
+    assert_select ".hdir-suggestion form[action=?]", apply_decision_path(suggestion)
+  end
 end

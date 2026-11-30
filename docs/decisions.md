@@ -18,6 +18,7 @@ it starts at, and its window (risk tiers arrive with promotion, slice 4):
 | `skill.publish` | The review proposes a skill (`metis_propose_skill`) | propose | Enabled = kept; deleted = rejected |
 | `workflow.gate` | A step parks at an approval gate | propose | Approve = kept, request changes = edited, reject = rejected |
 | `workflow.start` | Foresight records a hunch with a workflow to start (logged instead of `hunch.prepare`) | propose | Do it = kept, continued in chat = edited, dismissed = rejected, expired = expired |
+| `direction.pause` | Foresight pauses, or suggests pausing, a direction that keeps finding nothing (`metis_pause_direction`) | propose (climbs to act with undo), 1-day window | Apply = kept, Dismiss = rejected, past the window = expired; once acting, resuming it within the window (or Undo) = undone |
 
 Levels: `prepare`, `propose`, `act_with_undo`, `act_silently`. Status:
 `proposed` (waiting for the user) or `done` (acted, or work prepared). Outcome:
@@ -62,8 +63,8 @@ An undo or reject that demotes stamps the decision's `moved_to`, and Activity
 says so ("Moved back to Proposed after you undid this").
 
 **Promotion.** A kind that can climb has a streak (kept outcomes in a row at
-its level) and a ceiling in `DecisionKind`. Only `memory.write` climbs today
-(streak 5, up to act with undo); workflow and skill kinds stay at propose until
+its level) and a ceiling in `DecisionKind`. `memory.write` and
+`direction.pause` climb (streak 5, up to act with undo); workflow and skill kinds stay at propose until
 they have an acting handler, and act silently waits for notifications. Once a
 kind's streak is reached the home page shows one promotion card
 (`Autonomy.promotable`): **Yes** (`Autonomy#accept!`, which rechecks the offer

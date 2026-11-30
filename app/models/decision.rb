@@ -98,8 +98,7 @@ class Decision < ApplicationRecord
 
   def suggestion_open? = proposed? && outcome.nil? && params.present? && undo_until&.future?
 
-  # Only memory writes are suggested so far.
-  def apply! = answer!(:accepted_unchanged) { UserMemory.apply_suggestion!(self) }
+  def apply! = answer!(:accepted_unchanged) { DecisionKind.fetch(kind).handler.constantize.apply_suggestion!(self) }
   def dismiss! = answer!(:rejected)
 
   private

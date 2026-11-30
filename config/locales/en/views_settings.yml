@@ -220,6 +220,9 @@ en:
           memory_write:
             propose: "The memory review suggests changes; you apply them."
             act_with_undo: "The memory review makes changes itself; you can undo each for a day."
+          direction_pause:
+            propose: "Foresight suggests pausing a direction that keeps finding nothing; you apply it."
+            act_with_undo: "Foresight pauses a direction that keeps finding nothing; you can undo it for a day."
         streak:
           one: "%{count} of %{of} kept in a row toward the next level."
           other: "%{count} of %{of} kept in a row toward the next level."
@@ -398,3 +401,6 @@ en:
       memory_write:
         one: "The memory review suggested %{count} change and you applied it. Let it make changes itself again, with a day to undo each?"
         other: "The memory review suggested %{count} changes in a row and you applied every one. Let it make changes itself again, with a day to undo each?"
+      direction_pause:
+        one: "Foresight suggested pausing %{count} direction and you agreed. Let it pause directions that keep finding nothing itself, with a day to undo?"
+        other: "Foresight suggested pausing %{count} directions in a row and you agreed every time. Let it pause directions that keep finding nothing itself, with a day to undo?"

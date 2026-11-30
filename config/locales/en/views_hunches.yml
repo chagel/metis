@@ -71,6 +71,7 @@ en:
       proposes: "You proposed starting the workflow \"%{workflow}\" on %{project}."
       proposed_input: "With this input:"
   directions:
+    pause_suggested: "Metis suggests pausing this direction:"
     title_label: "Follow"
     title_placeholder: "e.g. Proactive agents"
     brief_label: "What to watch and why"

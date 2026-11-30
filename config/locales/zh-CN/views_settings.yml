@@ -197,6 +197,9 @@
           memory_write:
             propose: "记忆整理只提出建议，由你采纳。"
             act_with_undo: "记忆整理直接修改，每处改动一天内可撤销。"
+          direction_pause:
+            propose: "Foresight 建议暂停一直没有新发现的方向，由你采纳。"
+            act_with_undo: "Foresight 直接暂停一直没有新发现的方向，一天内可撤销。"
         streak:
           other: "已连续保留 %{count} / %{of} 次，达到后可升一级。"
         capped: "你已设置不再升级。"
@@ -369,3 +372,5 @@
     promotion:
       memory_write:
         other: "记忆整理连续提出了 %{count} 条建议，你都采纳了。要让它重新直接修改吗？每处改动一天内可撤销。"
+      direction_pause:
+        other: "Foresight 连续 %{count} 次建议暂停方向，你都同意了。要让它直接暂停一直没有新发现的方向吗？一天内可撤销。"

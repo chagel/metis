@@ -18,10 +18,30 @@ class Direction < ApplicationRecord
   validate :under_cap, on: :create
 
   after_create_commit :ensure_foresight
+  after_update_commit :undo_pause, if: -> { saved_change_to_status? && active? }
 
   scope :for, ->(user, team) { where(user: user, team: team) }
 
+  def self.apply_suggestion!(decision)
+    direction = self.for(decision.user, decision.team).lock.find_by(id: decision.params["direction_id"])
+    raise Decision::CannotApply, I18n.t("decisions.apply.not_active") unless direction&.active?
+
+    direction.update!(status: :paused)
+  end
+
+  # Reverses Metis pausing it (Decision#undo!).
+  def undo!
+    raise Decision::CannotUndo, I18n.t("decisions.undo.not_paused") unless paused?
+
+    update!(status: :active)
+  end
+
   private
+
+  # Resuming it yourself while Metis's pause can still be undone is the undo.
+  def undo_pause
+    Decision.undoable.about(self).find_each { it.update!(outcome: :undone, outcome_at: Time.current) }
+  end
 
   def under_cap
     return unless Direction.for(user, team).count >= MAX_PER_USER

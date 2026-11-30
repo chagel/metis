@@ -100,5 +100,33 @@ module Agent
       assert_match "action.kind", call(:record, hunch_params("action" => { "kind" => "message.send" }))[:error]
       assert_equal 0, Hunch.count
     end
+
+    test "below acting, pausing a direction is suggested once and changes nothing" do
+      result = call(:pause, "id" => @direction.id, "reason" => "Nothing new in three runs")
+      call(:pause, "id" => @direction.id, "reason" => "Still nothing")
+
+      assert_equal "suggested", result[:action]
+      assert @direction.reload.active?
+      suggestion = Decision.suggested.about(@direction).sole
+      assert_equal [ "direction.pause", "propose", "Nothing new in three runs" ], [ suggestion.kind, suggestion.level, suggestion.rationale ]
+    end
+
+    test "at act with undo, Foresight pauses the direction itself and the pause can be undone" do
+      Autonomy.create!(user: @user, team: @team, kind: "direction.pause", level: :act_with_undo)
+
+      assert_equal "paused", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:action]
+      assert @direction.reload.paused?
+
+      decision = Decision.undoable.about(@direction).sole
+      decision.undo!
+      assert @direction.reload.active?
+      assert_equal "propose", Autonomy.for(@user, @team).find_by(kind: "direction.pause").level
+    end
+
+    test "pausing needs a reason and an active direction" do
+      assert_match "Say why", call(:pause, "id" => @direction.id)[:error]
+      @direction.update!(status: :paused)
+      assert_match "No active direction", call(:pause, "id" => @direction.id, "reason" => "x")[:error]
+    end
   end
 end
