@@ -283,4 +283,16 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hdir-suggestion-text", text: /Nothing new in three runs/
     assert_select ".hdir-suggestion form[action=?]", apply_decision_path(suggestion)
   end
+
+  test "a hunch Metis suggests setting aside shows why, with Set aside and Keep" do
+    item = hunch
+    suggestion = Decision.record!("hunch.dismiss", status: :proposed, subject: item, user: @user, team: @team, summary: "Set aside",
+                                  rationale: "The renewal was signed", params: { "op" => "dismiss", "hunch_id" => item.id })
+
+    get hunches_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(item)} .hdir-suggestion-text", text: /The renewal was signed/
+    assert_select "form[action=?] button", apply_decision_path(suggestion), text: "Set aside"
+    assert_select "form[action=?] button", dismiss_decision_path(suggestion), text: "Keep"
+  end
 end

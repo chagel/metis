@@ -292,4 +292,28 @@ class DecisionTest < ActiveSupport::TestCase
     error = assert_raises(Decision::CannotUndo) { decision.reload.undo! }
     assert_match "gone", error.message
   end
+
+  def tidy_suggestion(hunch)
+    Decision.record!("hunch.dismiss", status: :proposed, subject: hunch, user: @user, team: @team, summary: "Set aside",
+                     rationale: "Done already", params: { "op" => "dismiss", "hunch_id" => hunch.id })
+  end
+
+  test "applying a set-aside suggestion takes the hunch off the list as expired, not rejected" do
+    hunch = Hunch.create!(user: @user, team: @team, title: "t", body: "b", evidence: [])
+    tidy_suggestion(hunch).apply!
+
+    assert hunch.reload.set_aside?
+    assert_equal "expired", Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
+    assert_raises(Decision::CannotApply) { tidy_suggestion(hunch).apply! }
+  end
+
+  test "the user dismissing a hunch settles the hunch's own decision, not Metis's open suggestion about it" do
+    hunch = Hunch.create!(user: @user, team: @team, title: "t", body: "b", evidence: [])
+    suggestion = tidy_suggestion(hunch)
+
+    hunch.dismiss!("Not relevant")
+
+    assert_equal "rejected", Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
+    assert_nil suggestion.reload.outcome
+  end
 end

@@ -1,2 +1,2 @@
-<%= button_to t("decisions.apply.button"), apply_decision_path(decision), class: "btn btn-primary btn-sm", form: { data: { turbo_frame: "_top" } } %>
-<%= button_to t("decisions.apply.dismiss"), dismiss_decision_path(decision), class: "btn btn-ghost btn-sm", form: { data: { turbo_frame: "_top" } } %>
+<%= button_to local_assigns.fetch(:apply_label, t("decisions.apply.button")), apply_decision_path(decision), class: "btn btn-primary btn-sm", form: { data: { turbo_frame: "_top" } } %>
+<%= button_to local_assigns.fetch(:dismiss_label, t("decisions.apply.dismiss")), dismiss_decision_path(decision), class: "btn btn-ghost btn-sm", form: { data: { turbo_frame: "_top" } } %>

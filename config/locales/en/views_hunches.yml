@@ -25,6 +25,9 @@ en:
       continue: "Continue in chat"
       do_it: "Do it"
       edit_in_chat: "Edit in chat"
+      set_aside_suggested: "Metis suggests setting this aside:"
+      set_aside: "Set aside"
+      keep: "Keep"
       cant_run: "The workflow or project this would start is gone or turned off, so it can't be done as prepared."
       proposes_html: "Do it starts <strong>%{workflow}</strong> on %{project}."
       useful: "Useful 👍"
@@ -41,6 +44,7 @@ en:
         used: "Used"
         dismissed: "Dismissed"
         expired: "Expired"
+        set_aside: "Set aside"
       reasons:
         not_relevant: "Not relevant"
         already_done: "Already done"

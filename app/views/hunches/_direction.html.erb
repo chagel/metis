@@ -17,11 +17,6 @@
       <% if outcomes[:used_rate] %>· <%= t("directions.used_rate", rate: outcomes[:used_rate]) %><% end %>
     </span>
   </p>
-  <% if suggestion %>
-    <div class="hdir-suggestion" id="<%= dom_id(suggestion) %>">
-      <p class="hdir-suggestion-text"><%= t("directions.pause_suggested") %> <%= suggestion.rationale %></p>
-      <div class="hunch-actions"><%= render "decisions/respond", decision: suggestion %></div>
-    </div>
-  <% end %>
+  <%= render "decisions/suggestion", decision: suggestion, lead: t("directions.pause_suggested") if suggestion %>
   <%= render "directions/state", direction: direction %>
 </section>

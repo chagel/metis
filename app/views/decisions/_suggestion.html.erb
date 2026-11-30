@@ -1,0 +1,4 @@
+<div class="hdir-suggestion" id="<%= dom_id(decision) %>">
+  <p class="hdir-suggestion-text"><%= lead %> <%= decision.rationale %></p>
+  <div class="hunch-actions"><%= render "decisions/respond", decision: decision, **local_assigns.slice(:apply_label, :dismiss_label) %></div>
+</div>

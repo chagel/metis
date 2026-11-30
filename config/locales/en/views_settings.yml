@@ -223,6 +223,9 @@ en:
           direction_pause:
             propose: "Foresight suggests pausing a direction that keeps finding nothing; you apply it."
             act_with_undo: "Foresight pauses a direction that keeps finding nothing; you can undo it for a day."
+          hunch_dismiss:
+            propose: "Foresight suggests setting aside a hunch that's outdated or done; you decide."
+            act_with_undo: "Foresight sets aside a hunch that's outdated or done; you can undo it for a day."
         streak:
           one: "%{count} of %{of} kept in a row toward the next level."
           other: "%{count} of %{of} kept in a row toward the next level."
@@ -404,3 +407,6 @@ en:
       direction_pause:
         one: "Foresight suggested pausing %{count} direction and you agreed. Let it pause directions that keep finding nothing itself, with a day to undo?"
         other: "Foresight suggested pausing %{count} directions in a row and you agreed every time. Let it pause directions that keep finding nothing itself, with a day to undo?"
+      hunch_dismiss:
+        one: "Foresight suggested setting aside %{count} hunch and you agreed. Let it set aside outdated hunches itself, with a day to undo?"
+        other: "Foresight suggested setting aside %{count} hunches in a row and you agreed every time. Let it set aside outdated hunches itself, with a day to undo?"

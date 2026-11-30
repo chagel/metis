@@ -27,6 +27,7 @@
  *   metis_update_direction — record a direction's current view and open questions
  *   metis_pause_direction  — pause (or suggest pausing) a direction that keeps finding nothing
  *   metis_record_hunch    — save finished work the operator will likely need
+ *   metis_dismiss_hunch   — set aside (or suggest setting aside) a ready hunch that's outdated or done
  *
  * These manage team skills as single SKILL.md rows. Multi-file skills (with
  * supporting assets) still go through the native file path: write
@@ -813,7 +814,7 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     label: "List Directions",
     description:
       "The directions the operator asked you to follow, each with its brief, status, your current view, " +
-      "open questions and when it was last explored.",
+      "open questions, quiet_runs and when it was last explored; and ready_hunches, the hunches waiting for them.",
     promptSnippet: "List the operator's directions",
     promptGuidelines: [
       "Use metis_list_directions during a foresight run, or when the operator asks what you're following for them.",
@@ -821,7 +822,9 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
     parameters: Type.Object({}),
 
     async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
-      return hostWrite(ctx, "list_directions", {}, (r) => JSON.stringify(r.directions, null, 2));
+      return hostWrite(ctx, "list_directions", {}, (r) =>
+        JSON.stringify({ directions: r.directions, ready_hunches: r.ready_hunches }, null, 2),
+      );
     },
   });
 
@@ -927,6 +930,28 @@ export default function metisWorkflowExtension(pi: ExtensionAPI) {
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       return hostWrite(ctx, "record_hunch", params, (r) => `Recorded hunch #${r.id}.`);
+    },
+  });
+
+  pi.registerTool({
+    name: "metis_dismiss_hunch",
+    label: "Set Aside Hunch",
+    description:
+      "Set aside a ready hunch that is outdated or already done, with why. " +
+      "Depending on what the operator allows, it's set aside now (they can undo for a day) or suggested for them to decide.",
+    promptSnippet: "Set aside a ready hunch that's outdated or done",
+    promptGuidelines: [
+      "In a foresight run, check ready_hunches from metis_list_directions; use metis_dismiss_hunch only for one that is clearly outdated or already done, and say how you know.",
+    ],
+    parameters: Type.Object({
+      id: Type.Number({ description: "The hunch id from ready_hunches in metis_list_directions." }),
+      reason: Type.String({ description: "Why it's no longer needed: what changed or showed it's done." }),
+    }),
+
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      return hostWrite(ctx, "dismiss_hunch", params, (r) =>
+        r.action === "set_aside" ? `Set aside hunch #${r.id}.` : `Suggested setting aside hunch #${r.id}; the operator decides.`,
+      );
     },
   });
 }

@@ -48,8 +48,11 @@ class Decision < ApplicationRecord
   # Summaries are stored, so they're written in the user's language, not the job's.
   def self.summary_for(user, &) = I18n.with_locale(user.language.presence || I18n.default_locale, &)
 
-  def self.settle!(subject, outcome)
-    open.about(subject).order(:decided_at).last&.update!(outcome: outcome, outcome_at: Time.current)
+  # kind: when one subject has decisions of several kinds (a hunch, and Metis setting it aside).
+  def self.settle!(subject, outcome, kind: nil)
+    scope = open.about(subject)
+    scope = scope.where(kind: kind) if kind
+    scope.order(:decided_at).last&.update!(outcome: outcome, outcome_at: Time.current)
   rescue ActiveRecord::ActiveRecordError => e
     Rails.error.report(e, handled: true)
     nil

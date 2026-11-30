@@ -23,7 +23,7 @@ module Agent
       list_skills create_skill update_skill propose_skill
       list_routines create_routine update_routine
       remember update_memory forget_memory note_memory_applied note_memory_correction memory_report
-      list_directions add_direction update_direction pause_direction record_hunch
+      list_directions add_direction update_direction pause_direction record_hunch dismiss_hunch
     ].freeze
     DENIED = ->(op) { { ok: false, error: "#{op} isn't allowed in an unattended routine run. Say what you would have done; the operator can do it." }.to_json }
 
@@ -180,6 +180,10 @@ module Agent
 
     def pause_direction
       JSON.generate(Agent::ForesightManager.pause(@conversation, @params))
+    end
+
+    def dismiss_hunch
+      JSON.generate(Agent::ForesightManager.dismiss(@conversation, @params))
     end
 
     def record_hunch

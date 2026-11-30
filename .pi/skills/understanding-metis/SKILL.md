@@ -329,7 +329,9 @@ a streak, an undo or reject at an acting level drops the kind one level. With
 writing; the user applies or dismisses each on the memory page or Activity.
 Foresight can pause a direction that keeps finding nothing (`metis_pause_direction`,
 kind `direction.pause`, starting at propose: a suggestion in the direction's header).
-A streak of kept outcomes (5; `memory.write` and `direction.pause` climb)
+It can also set aside a ready hunch that's outdated or done (`metis_dismiss_hunch`, `hunch.dismiss`,
+a suggestion on the card with Set aside / Keep).
+A streak of kept outcomes (5; `memory.write`, `direction.pause`, `hunch.dismiss` climb)
 earns a home-page promotion card (Yes / Not now / Never), and
 `/settings/autonomy` moves levels by hand. Kinds live in
 code (`DecisionKind`: starting level and window). A decision settles into an

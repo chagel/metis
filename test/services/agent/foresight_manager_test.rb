@@ -173,5 +173,47 @@ module Agent
       assert_equal 2, @direction.reload.quiet_runs
       assert_match "2 quiet runs", Agent::ForesightManager.pause(fire_a, "id" => @direction.id, "reason" => "x")[:error]
     end
+
+    def ready_hunch = Hunch.create!(user: @user, team: @team, title: "Draft reply", body: "b", direction: @direction,
+                                    evidence: [ { "url" => "https://example.com" } ])
+
+    test "list shows the ready hunches Foresight could tidy" do
+      hunch = ready_hunch
+      Hunch.create!(user: @user, team: @team, title: "Old", body: "b", evidence: [], status: :used)
+
+      assert_equal [ hunch.id ], call(:list)[:ready_hunches].map { it["id"] }
+    end
+
+    test "below acting, setting a hunch aside is suggested once and changes nothing" do
+      hunch = ready_hunch
+      call(:dismiss, "id" => hunch.id, "reason" => "The renewal was signed")
+      result = call(:dismiss, "id" => hunch.id, "reason" => "Still done")
+
+      assert_equal "suggested", result[:action]
+      assert hunch.reload.ready?
+      assert_equal "The renewal was signed", Decision.suggested.where(kind: "hunch.dismiss").sole.rationale
+    end
+
+    test "at act with undo, Foresight sets the hunch aside; Undo makes it ready again and reopens its own decision" do
+      Autonomy.create!(user: @user, team: @team, kind: "hunch.dismiss", level: :act_with_undo)
+      hunch = ready_hunch
+
+      assert_equal "set_aside", call(:dismiss, "id" => hunch.id, "reason" => "Done already")[:action]
+      assert hunch.reload.set_aside?
+      assert_equal "Done already", hunch.dismiss_reason
+      assert_equal "expired", Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
+
+      Decision.where(kind: "hunch.dismiss").sole.undo!
+      assert hunch.reload.ready?
+      assert_nil Decision.where(kind: "hunch.prepare").about(hunch).sole.outcome
+      assert_equal "propose", Autonomy.for(@user, @team).find_by(kind: "hunch.dismiss").level
+    end
+
+    test "setting aside needs a reason and a ready hunch" do
+      hunch = ready_hunch
+      assert_match "Say why", call(:dismiss, "id" => hunch.id)[:error]
+      hunch.use!
+      assert_match "No ready hunch", call(:dismiss, "id" => hunch.id, "reason" => "x")[:error]
+    end
   end
 end
