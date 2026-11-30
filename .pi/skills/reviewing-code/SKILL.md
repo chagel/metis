@@ -46,11 +46,13 @@ A path that needs the user or an admin to act against their own interest
 (deleting their own records to reset their own limit) is not a P1. Say who
 the attacker is; if you can't name one, it's not a security finding.
 
-A user's own data reaching others through a share, setting or grant that
-user made (a chat they shared, a routine they made team-visible, a connector
-they granted) is not a security finding either: the owner decides who sees
-their data. A boundary is crossed only when someone reaches data its owner
-never chose to share, or reaches another user's data at all.
+A user's own data reaching the audience of something that user chose to
+share (a chat they shared, a routine they made team-visible) is not a
+security finding either: the owner decides who sees their data. A connector
+grant is not such a choice; it lets Metis read the data, and who sees the
+result is decided by where it lands. A boundary is crossed only when someone
+reaches data its owner never chose to share, or reaches another user's data
+at all.
 
 A race or ordering finding is a P2 only with a **realistic trigger**: name
 the sequence and why it happens in normal use, given the real timings and
