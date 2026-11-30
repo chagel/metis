@@ -148,5 +148,17 @@ module Agent
       assert_equal 0, @direction.reload.quiet_runs
       assert_equal 0, call(:list)[:directions].sole["quiet_runs"]
     end
+
+    test "repeated quiet updates in one fire count once, and a later finding in that fire still resets" do
+      @direction.update!(quiet_runs: 1, quiet_counted_in: 0)
+      3.times { call(:update, "id" => @direction.id, "view" => "v", "found_new" => false) }
+
+      assert_equal 2, @direction.reload.quiet_runs
+      assert_match "2 quiet runs", call(:pause, "id" => @direction.id, "reason" => "Nothing new")[:error]
+
+      call(:update, "id" => @direction.id, "view" => "v", "found_new" => true)
+      call(:update, "id" => @direction.id, "view" => "v", "found_new" => false)
+      assert_equal 0, @direction.reload.quiet_runs
+    end
   end
 end

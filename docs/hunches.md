@@ -59,8 +59,9 @@ foresight run may call `update_direction`, `pause_direction` and `record_hunch`
 unattended (`Foresight::WRITE_OPS`); adding a direction is a chat action.
 
 **Pausing a direction.** `metis_update_direction` takes `found_new`; a quiet
-exploration adds one to the direction's `quiet_runs` and a finding resets it, so
-the count carries across runs (each fire is a fresh conversation). Once it
+fire adds one to the direction's `quiet_runs` (once per fire, however many
+updates it makes: `quiet_counted_in` holds the fire's conversation) and a
+finding resets it, so the count carries across runs. Once it
 reaches `Direction::QUIET_RUNS_TO_PAUSE` (3), Foresight may call
 `metis_pause_direction` with why; the host refuses before that. Below acting
 (`direction.pause` starts at propose) that's a suggestion, shown in the
