@@ -77,6 +77,15 @@ module Agent
       assert_equal [ "Board deck", "Acme renewal terms" ], call(:list)[:recent_chats]
     end
 
+    test "a team-visible conversation gets only team-visible chat titles; a personal one gets all of the user's" do
+      @user.conversations.create!(team: @team, title: "Private: salary talk", created_at: 1.day.ago)
+      @user.conversations.create!(team: @team, title: "Shared: launch plan", visibility: :team, created_at: 2.days.ago)
+      shared_run = @user.conversations.create!(team: @team, visibility: :team)
+
+      assert_equal [ "Shared: launch plan" ], Agent::ForesightManager.list(shared_run, {})[:recent_chats]
+      assert_equal [ "Private: salary talk", "Shared: launch plan" ], call(:list)[:recent_chats]
+    end
+
     test "record stops at the per-run cap" do
       Hunch::MAX_PER_RUN.times { assert call(:record, hunch_params)[:ok] }
       assert_match "already recorded", call(:record, hunch_params)[:error]

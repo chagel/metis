@@ -87,9 +87,11 @@ class Conversation < ApplicationRecord
   }
 
   # What a user has been asking about lately, newest first: a signal of where they're heading.
-  def self.recent_chat_titles(user, team, since:, limit: 50)
-    chats.where(user: user, team: team, created_at: since..).where.not(title: [ nil, "" ])
-         .order(created_at: :desc).limit(limit).pluck(:title)
+  # shared_only: just the team-visible ones, for a reader teammates can see.
+  def self.recent_chat_titles(user, team, since:, limit: 50, shared_only: false)
+    scope = chats.where(user: user, team: team, created_at: since..).where.not(title: [ nil, "" ])
+    scope = scope.where(visibility: :team) if shared_only
+    scope.order(created_at: :desc).limit(limit).pluck(:title)
   end
 
   # Matching only — compose onto an already-authorized relation.

@@ -32,7 +32,7 @@ the agent:
 
 1. call `metis_list_directions`: the directions, the hunches already waiting
    (`ready_hunches`) and the titles of the user's chats from the last two
-   weeks (`recent_chats`, `Conversation.recent_chat_titles`); its memories are
+   weeks (`recent_chats`, `Conversation.recent_chat_titles`; a team-visible conversation gets only team-visible titles); its memories are
    already in context;
 2. read what its granted connectors reach for the next few days (calendar,
    email, issues, docs) and, with the memories and recent chats, work out
