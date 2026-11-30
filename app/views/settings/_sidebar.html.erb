@@ -34,6 +34,14 @@
       </svg>
       <span><%= t('.memory') %></span>
     <% end %>
+    <%= link_to autonomies_path,
+          class: "nav-item#{' on' if controller_name == 'autonomies'}" do %>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 13h2.5V9.5H3zM6.75 13h2.5V6H6.75zM10.5 13H13V3h-2.5z"/>
+      </svg>
+      <span><%= t('.autonomy') %></span>
+    <% end %>
     <%= link_to account_path,
           class: "nav-item#{' on' if controller_name == 'accounts'}" do %>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"

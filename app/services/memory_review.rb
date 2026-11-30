@@ -35,6 +35,11 @@ module MemoryReview
   MD
 
   # Where the current review's report starts: the review before it.
+  # After an undo drops memory.write below acting, the review's memory tools suggest instead of writing.
+  def self.suggesting?(conversation)
+    conversation.routine&.memory_review? && !Autonomy.acts?(conversation.user, conversation.team, "memory.write")
+  end
+
   def self.window_start(user, team, before: Time.current)
     routine_for(user, team)&.conversations&.where(created_at: ...before)&.maximum(:created_at)
   end

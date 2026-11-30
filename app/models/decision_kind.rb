@@ -1,13 +1,19 @@
 # The kinds of action Metis takes for a user: the level each starts at on the
-# decision ladder, and how long an action stays open before its outcome
-# settles (docs/decisions.md).
+# decision ladder, how long an action stays open before its outcome settles,
+# and, for a kind that can climb, the streak of kept outcomes that earns a
+# promotion card and the highest level one reaches (docs/decisions.md).
 module DecisionKind
   LEVELS = { prepare: 0, propose: 1, act_with_undo: 2, act_silently: 3 }.freeze
 
-  Kind = Data.define(:key, :start, :window)
+  Kind = Data.define(:key, :start, :window, :streak, :ceiling) do
+    def initialize(key:, start:, window:, streak: nil, ceiling: start) = super
 
+    def climbs? = streak.present?
+  end
+
+  # Only kinds with an acting handler climb; workflow and skill kinds wait for theirs.
   ALL = [
-    Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day),
+    Kind.new(key: "memory.write", start: :act_with_undo, window: 1.day, streak: 5),
     Kind.new(key: "hunch.prepare", start: :prepare, window: nil),
     Kind.new(key: "skill.publish", start: :propose, window: nil),
     Kind.new(key: "workflow.gate", start: :propose, window: nil),
@@ -15,6 +21,8 @@ module DecisionKind
   ].index_by(&:key).freeze
 
   def self.fetch(key) = ALL.fetch(key)
+
+  def self.climbing = ALL.values.select(&:climbs?)
 
   def self.acting?(level) = LEVELS.fetch(level.to_sym) >= LEVELS[:act_with_undo]
 end

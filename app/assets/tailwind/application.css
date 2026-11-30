@@ -1622,6 +1622,13 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .memory-suggestion { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
 .memory-suggestion-summary { margin:0; font-size:14px; color:var(--ink); }
 .decision-changes { margin:0; padding:0; list-style:none; font-size:13px; color:var(--ink-2); display:flex; flex-direction:column; gap:2px; }
+.decision-moved { margin:0; font-size:12.5px; color:var(--danger); }
+.autonomy-card { margin:18px auto 0; max-width:560px; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.autonomy-card-text { margin:0; font-size:14px; color:var(--ink); }
+.autonomy-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid var(--line); }
+.autonomy-kind { margin:0; font-size:14.5px; font-weight:600; }
+.autonomy-level { margin:2px 0 0; font-size:13.5px; color:var(--ink-2); }
+.autonomy-meta { margin:2px 0 0; font-size:12.5px; color:var(--ink-3); }
 .memory-clear { background:none; border:none; padding:0; font-size:12.5px; color:var(--ink-3); cursor:pointer; }
 .memory-clear:hover { color:var(--danger); text-decoration:underline; }
 @media (max-width: 720px) {

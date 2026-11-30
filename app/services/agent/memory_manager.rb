@@ -125,7 +125,7 @@ module Agent
     # The review at propose (after an undo) suggests its changes; the user applies them.
     def review? = @conversation.routine&.memory_review?
 
-    def suggesting? = review? && !Autonomy.acts?(@conversation.user, @conversation.team, "memory.write")
+    def suggesting? = MemoryReview.suggesting?(@conversation)
 
     # op is the MemoryChange action it would record; change_id pins the memory as seen; changes are [from, to].
     def suggest(memory, op)

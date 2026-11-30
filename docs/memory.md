@@ -143,5 +143,4 @@ proposal (`Skill.upsert_from_files`).
 
 ## Not yet
 
-Promotion back to acting after a run of applied suggestions (P4 slice 4,
-the promotion card).
+Acting silently (no undo window) once notifications exist.

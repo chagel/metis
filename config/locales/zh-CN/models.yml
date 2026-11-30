@@ -1,5 +1,8 @@
 "zh-CN":
   decisions:
+    moved:
+      undone: "你撤销了这一条，已降回“%{level}”。"
+      rejected: "你拒绝了这一条，已降回“%{level}”。"
     see_run: "查看运行"
     undo:
       button: "撤销"

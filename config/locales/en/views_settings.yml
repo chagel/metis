@@ -211,6 +211,20 @@ en:
       models: "Models"
       developer: "Developer"
       memory: "Memory"
+      autonomy: "Autonomy"
+    autonomies:
+      index:
+        title: "Autonomy"
+        lead: "How far Metis acts for you here without asking. It suggests moving a kind up after a run of kept outcomes, and moves it back the moment you undo or reject one."
+        levels:
+          memory_write:
+            propose: "The memory review suggests changes; you apply them."
+            act_with_undo: "The memory review makes changes itself; you can undo each for a day."
+        streak:
+          one: "%{count} of %{of} kept in a row toward the next level."
+          other: "%{count} of %{of} kept in a row toward the next level."
+        capped: "You said never to go higher."
+        at_ceiling: "As far as this kind goes for now."
     memories:
       index:
         title: "Memory"
@@ -372,3 +386,15 @@ en:
         resend: "Resend"
         revoke: "Revoke"
         no_pending: "No pending invitations."
+  autonomies:
+    "yes": "Yes"
+    answers:
+      promote: "Move up"
+      lower: "Move down"
+      snooze: "Not now"
+      never: "Never"
+      allow: "Allow again"
+    promotion:
+      memory_write:
+        one: "The memory review suggested %{count} change and you applied it. Let it make changes itself again, with a day to undo each?"
+        other: "The memory review suggested %{count} changes in a row and you applied every one. Let it make changes itself again, with a day to undo each?"

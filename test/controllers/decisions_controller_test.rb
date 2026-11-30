@@ -96,4 +96,14 @@ class DecisionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "rejected", decision.reload.outcome
     assert_empty UserMemory.for(@user, @team)
   end
+
+  test "Activity says when an undo moved the kind back a level" do
+    review_write
+    decision = Decision.sole
+
+    post undo_decision_path(decision)
+    get decisions_path
+
+    assert_select "#decision_#{decision.id} .decision-moved", text: "Moved back to Proposed after you undid this."
+  end
 end

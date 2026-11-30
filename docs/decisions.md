@@ -58,8 +58,21 @@ is logged at the kind's current level. When a decision settles
 - undone or rejected at an acting level drops the kind one level at once and
   resets the streak; rejected at propose only resets the streak.
 
-Promotion (the card suggesting a level up, and `/settings/autonomy`) comes
-next; until then a kind only moves down.
+An undo or reject that demotes stamps the decision's `moved_to`, and Activity
+says so ("Moved back to Proposed after you undid this").
+
+**Promotion.** A kind that can climb has a streak (kept outcomes in a row at
+its level) and a ceiling in `DecisionKind`. Only `memory.write` climbs today
+(streak 5, up to act with undo); workflow and skill kinds stay at propose until
+they have an acting handler, and act silently waits for notifications. Once a
+kind's streak is reached the home page shows one promotion card
+(`Autonomy.promotable`): **Yes** (`Autonomy#accept!`, which rechecks the offer
+under the row lock and refuses a lapsed one) moves it up a level and resets the streak,
+**Not now** snoozes it 30 days (`snoozed_until`), **Never** caps it at its
+current level (`cap`). `/settings/autonomy` (`Settings::AutonomiesController`)
+lists each climbing kind with its level and streak, and Move up / Move down /
+Never / Allow again. The agent is told when the review's writes are
+suggestions (`Agent::Identity`, unattended block).
 
 **The review at propose.** Once an undo drops `memory.write` to propose, the
 nightly review's `metis_remember` / `metis_update_memory` / `metis_forget`
@@ -107,7 +120,6 @@ can't start a run itself, so every proposal waits for the user.
 
 ## Not yet
 
-Promotion and `/settings/autonomy`, the agent being told its levels,
-`workflow.start` acting on its own once promoted, `skill.publish` and
-`routine.change` as hunch actions, and external actions: slices 4–5 of the P4
-spec.
+Acting handlers for `workflow.start` (start the run, Undo cancels it) and
+`skill.publish`, so they can climb; act silently; `routine.change` as a hunch
+action; team admin caps; and external actions (slice 5, after P2 PR B).

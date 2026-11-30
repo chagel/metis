@@ -13,7 +13,12 @@ class ConversationsController < ApplicationController
   def index
     @hunch = ready_hunch(params[:hunch])
     respond_to do |format|
-      format.html { @home_hunches = home_hunches unless @hunch }
+      format.html do
+        next if @hunch
+
+        @home_hunches = home_hunches
+        @promotion = Autonomy.promotable(current_user, current_team).first
+      end
       # Gated on :page so Turbo Drive form redirects don't get the scroll stream.
       format.turbo_stream if params[:page].present?
     end

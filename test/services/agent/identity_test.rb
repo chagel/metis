@@ -565,4 +565,16 @@ class Agent::IdentityTest < ActiveSupport::TestCase
                                 content: "send the deck", kind: :commitment, due_on: Date.new(2026, 12, 4))
     assert_match(/\[#{memory.id} · commitment · inferred\/low · due 2026-12-04\] send the deck/, render)
   end
+
+  test "tells a memory review whose writes are suggestions that they wait for the operator" do
+    user = User.create!(email: "id-r-#{SecureRandom.hex(4)}@example.com", password: "password123")
+    team = user.personal_team
+    review = user.conversations.create!(team: team, routine: MemoryReview.ensure_for(user, team))
+    render_review = -> { Agent::Identity.new(review, "docker").content }
+
+    assert_no_match(/This review suggests rather than changes/, render_review.call)
+
+    Autonomy.create!(user: user, team: team, kind: "memory.write", level: :propose)
+    assert_match(/This review suggests rather than changes/, render_review.call)
+  end
 end

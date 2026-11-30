@@ -10,6 +10,7 @@
     </div>
     <h1><%= t('.heading') %></h1>
     <p class="welcome-tagline"><%= t('.tagline') %></p>
+    <%= render "autonomies/promotion", autonomy: @promotion if @promotion %>
     <% if @home_hunches.present? %>
       <section class="home-hunches" aria-labelledby="home-hunches-title">
         <header class="home-hunches-head">

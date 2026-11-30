@@ -339,7 +339,9 @@ rejected, undone or expired. The review's memory writes can be undone while
 their window is open (Activity, or the memory page). A hunch can carry a
 workflow to start (`workflow.start`), shown with **Do it**. Each kind has a
 level per user (`Autonomy`): an undo or reject drops an acting kind a level,
-and the review at propose suggests memory changes the user applies. Shown on the Hunches
+and the review at propose suggests memory changes the user applies; a streak
+of kept ones earns a promotion card on the home page, and `/settings/autonomy`
+moves levels by hand. Shown on the Hunches
 tab's **Activity** view (`DecisionsController`). See
 [`docs/decisions.md`](docs/decisions.md).
 

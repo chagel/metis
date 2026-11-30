@@ -188,6 +188,19 @@
       models: "模型"
       developer: "开发者"
       memory: "记忆"
+      autonomy: "自主权"
+    autonomies:
+      index:
+        title: "自主权"
+        lead: "Metis 在这里不经询问能替你做到哪一步。某类操作连续被你保留后，它会建议升一级；你一撤销或拒绝，就立刻降回去。"
+        levels:
+          memory_write:
+            propose: "记忆整理只提出建议，由你采纳。"
+            act_with_undo: "记忆整理直接修改，每处改动一天内可撤销。"
+        streak:
+          other: "已连续保留 %{count} / %{of} 次，达到后可升一级。"
+        capped: "你已设置不再升级。"
+        at_ceiling: "这类操作目前已到上限。"
     memories:
       index:
         title: "记忆"
@@ -345,3 +358,14 @@
         resend: "重新发送"
         revoke: "撤销"
         no_pending: "没有待处理的邀请。"
+  autonomies:
+    "yes": "好"
+    answers:
+      promote: "升一级"
+      lower: "降一级"
+      snooze: "以后再说"
+      never: "不再升级"
+      allow: "允许升级"
+    promotion:
+      memory_write:
+        other: "记忆整理连续提出了 %{count} 条建议，你都采纳了。要让它重新直接修改吗？每处改动一天内可撤销。"
