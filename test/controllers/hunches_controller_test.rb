@@ -258,8 +258,13 @@ class HunchesControllerTest < ActionDispatch::IntegrationTest
     assert item.reload.used?
   end
 
-  test "do it on a proposal whose workflow is gone says so and starts nothing" do
+  test "a proposal whose workflow is gone offers only chat, and do it says so and starts nothing" do
     item = hunch(action: { "kind" => "workflow.start", "workflow_id" => 0, "project_id" => 0 })
+
+    get hunches_path
+    assert_select ".hunch-proposes", text: /gone or turned off/
+    assert_select "form[action='#{do_it_hunch_path(item)}']", count: 0
+    assert_select ".hunch-actions a", text: "Edit in chat"
 
     post do_it_hunch_path(item)
 

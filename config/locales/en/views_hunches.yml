@@ -25,6 +25,7 @@ en:
       continue: "Continue in chat"
       do_it: "Do it"
       edit_in_chat: "Edit in chat"
+      cant_run: "The workflow or project this would start is gone or turned off, so it can't be done as prepared."
       proposes_html: "Do it starts <strong>%{workflow}</strong> on %{project}."
       useful: "Useful 👍"
       cancel: "Cancel"
