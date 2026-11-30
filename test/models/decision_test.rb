@@ -195,6 +195,15 @@ class DecisionTest < ActiveSupport::TestCase
     assert_equal "uses neovim", memory.reload.content
   end
 
+  test "a memory deleted after undo loaded it is refused as gone, not a not-found error" do
+    memory = review_write("uses vim")
+    change = MemoryChange.sole.tap(&:user_memory)
+    UserMemory.where(id: memory.id).delete_all
+
+    error = assert_raises(Decision::CannotUndo) { change.undo! }
+    assert_match I18n.t("decisions.undo.gone"), error.message
+  end
+
   test "undo is only offered while the window is open" do
     review_write
     decision = Decision.sole
