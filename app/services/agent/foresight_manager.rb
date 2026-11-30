@@ -5,6 +5,8 @@ module Agent
   # foresight run does (Agent::RunPolicy limits those to it when unattended).
   # Never raises into the turn — a failure is { ok: false }.
   class ForesightManager
+    RECENT_CHATS = 14.days
+
     def self.list(conversation, params) = new(conversation, params).list
     def self.add(conversation, params) = new(conversation, params).add
     def self.update(conversation, params) = new(conversation, params).update
@@ -20,7 +22,8 @@ module Agent
     def list
       guarded do
         { ok: true, directions: directions.order(:created_at).map { |direction| summary(direction) },
-          ready_hunches: hunches.ready.newest_first.map { |hunch| hunch_summary(hunch) } }
+          ready_hunches: hunches.ready.newest_first.map { |hunch| hunch_summary(hunch) },
+          recent_chats: Conversation.recent_chat_titles(@conversation.user, @conversation.team, since: RECENT_CHATS.ago) }
       end
     end
 
@@ -82,9 +85,6 @@ module Agent
           direction: directions.find_by(id: @params["direction_id"]),
           source_memory: UserMemory.for(@conversation.user, @conversation.team).where(kind: %i[goal commitment]).find_by(id: @params["memory_id"])
         )
-        unless hunch.direction || hunch.source_memory
-          raise Invalid, "Say where it came from: pass direction_id (a direction from metis_list_directions) or memory_id (a goal or commitment memory)."
-        end
         raise Invalid, "A hunch needs at least medium impact." if hunch.impact_low?
         raise Invalid, "A hunch needs evidence: at least one source with a url." if hunch.evidence.empty?
         return failure(hunch.errors.full_messages.to_sentence) unless hunch.save

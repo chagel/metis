@@ -23,6 +23,12 @@ class ForesightTest < ActiveSupport::TestCase
     assert Foresight.activity?(@routine)
   end
 
+  test "connectors granted to the routine give it something to read, with no direction or goal" do
+    assert_not Foresight.activity?(@routine)
+    @routine.update!(trigger_config: @routine.trigger_config.merge("grants" => { "connectors" => [ "provider:google" ] }))
+    assert Foresight.activity?(@routine)
+  end
+
   test "ensure_for is idempotent" do
     assert_equal @routine, Foresight.ensure_for(@user, @team)
   end

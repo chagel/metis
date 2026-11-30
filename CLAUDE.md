@@ -316,10 +316,11 @@ its user (`Skill#proposed_by`). See [`docs/memory.md`](docs/memory.md).
 
 ### Hunches
 
-A **hunch** is finished work Metis prepared before the user asked. The user
-names `Direction`s to follow; a per-user "Foresight" routine (`Foresight`,
-same pattern as `MemoryReview`) runs each morning, reads directions plus goal
-and commitment memories, and records up to three `Hunch`es through
+A **hunch** is finished work Metis prepared before the user asked. A per-user
+"Foresight" routine (`Foresight`, same pattern as `MemoryReview`) runs each
+morning, works out where the user is heading from their memories, recent chats,
+the connectors its routine is granted (calendar, email, issues, docs) and the
+`Direction`s they named (the outside world to watch), and records up to three `Hunch`es through
 `metis_record_hunch` (`Agent::ForesightManager` over HostBridge, allowed
 unattended only in that routine). The `/hunches` page shows them with Continue in chat /
 Useful / Dismiss and a **Read my mind** button; outcomes (`used`, `dismissed`,

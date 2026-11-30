@@ -56,16 +56,25 @@ module Agent
       assert_match "impact", call(:record, hunch_params(impact: "low"))[:error]
     end
 
-    test "record needs an origin: a direction, or a goal or commitment memory" do
-      assert_match "where it came from", call(:record, hunch_params(direction_id: nil))[:error]
-      assert_match "where it came from", call(:record, hunch_params(direction_id: 0))[:error]
+    test "a hunch Foresight inferred from the operator's data needs only its evidence; an origin is linked when given" do
+      inferred = call(:record, hunch_params(direction_id: nil, "evidence" => [ { "title" => "2pm with Acme", "url" => "https://calendar.example/e/1" } ]))
+      assert inferred[:ok]
+      assert_nil Hunch.find(inferred[:id]).direction
 
       preference = UserMemory.create!(user: @user, team: @team, content: "short answers", kind: :preference)
-      assert_not call(:record, hunch_params(direction_id: nil, memory_id: preference.id))[:ok]
+      assert_nil Hunch.find(call(:record, hunch_params(direction_id: nil, memory_id: preference.id))[:id]).source_memory
 
       goal = UserMemory.create!(user: @user, team: @team, content: "renew Acme", kind: :goal)
       result = call(:record, hunch_params(direction_id: nil, memory_id: goal.id))
       assert_equal goal, Hunch.find(result[:id]).source_memory
+    end
+
+    test "list includes the operator's recent chat titles, newest first" do
+      @user.conversations.create!(team: @team, title: "Old plan", created_at: 30.days.ago)
+      @user.conversations.create!(team: @team, title: "Acme renewal terms", created_at: 2.days.ago)
+      @user.conversations.create!(team: @team, title: "Board deck", created_at: 1.day.ago)
+
+      assert_equal [ "Board deck", "Acme renewal terms" ], call(:list)[:recent_chats]
     end
 
     test "record stops at the per-run cap" do

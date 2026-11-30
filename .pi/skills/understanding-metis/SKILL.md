@@ -295,8 +295,10 @@ before the user asked. The user names `Direction`s to follow (team + user,
 personal, max 10; managed on the Hunches tab, or `metis_add_direction` from
 chat). A per-user "Foresight" routine (`Foresight`,
 `trigger_config["purpose"] = "foresight"`, daily 06:00, created with the
-first direction, skipped when there are no directions, goals or commitments)
-reads them plus goal and commitment memories, updates each direction's view
+first direction, skipped when there's nothing to read: no granted connectors,
+directions, goals or commitments) reads memories, recent chat titles
+(`recent_chats`) and whatever its granted connectors reach (calendar, email,
+issues, docs) to work out where the user is heading, updates each direction's view
 (`metis_update_direction`) and records up to 3 `Hunch`es
 (`metis_record_hunch`, evidence and ≥ medium impact required) through
 `Agent::ForesightManager`. Only that routine may make those two writes
