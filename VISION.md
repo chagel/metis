@@ -84,11 +84,14 @@ other way*.
 8. **Built to share.** A tool you make is a tool your team can use.
    Skills are the first shape of this — authored in the UI or by the
    agent itself, projected per turn ([`docs/skills.md`](docs/skills.md)).
-9. **Autonomy is earned, logged and reversible.** Everything Metis does
-   on its own is a `Decision` settled by what the user did. A kind of
-   action climbs only on a streak and the user's yes, and drops on the
-   first undo. Nothing acts alone without an undo, and an action that
-   can't be undone (sending, posting) waits behind a visible hold.
+9. **Autonomy is earned, logged and reversible.** What Metis does on
+   its own through the decision ladder is a `Decision`, settled by what
+   the user did. A kind climbs only on the user's yes (a streak earns a
+   promotion card, or the user moves it by hand in settings) and drops
+   on the first undo. A kind acts alone only where it has an undo;
+   actions that can't be undone (sending, posting) are meant to wait
+   behind a visible hold, not yet built. A routine's granted connectors
+   act outside the ladder, bounded by their grants.
    Proactive work is judged by what users use and dismiss.
 
 ## What we won't build
