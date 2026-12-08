@@ -129,14 +129,12 @@ class Hunch < ApplicationRecord
     update!(status: :dismissed, dismiss_reason: reason.to_s.strip.presence, outcome_at: Time.current)
   end
 
-  # The opening message of the chat a used hunch starts.
-  def prompt
-    lines = [ "#{I18n.t("hunches.prompt.intro")} **#{title}**", "", body ]
-    lines += [ "", "#{I18n.t("hunches.prompt.why_now")} #{why_now}" ] if why_now.present?
-    sources = Array(evidence).filter_map { |e| e["url"].presence && "- [#{e["title"].presence || e["url"]}](#{e["url"]})" }
-    lines += [ "", I18n.t("hunches.prompt.evidence"), *sources ] if sources.any?
-    lines += proposal_lines if proposal? && proposed_workflow
-    lines.join("\n")
+  # The opening message of the chat a used hunch starts. With a message typed, the
+  # hunch is only quoted: unmarked, it pulls replies to other questions back to itself.
+  def prompt(message = nil)
+    return work if message.blank?
+
+    [ work.gsub(/^/, "> "), I18n.t("hunches.prompt.quoted"), message ].join("\n\n")
   end
 
   def log_kind = proposal? ? action["kind"] : "hunch.prepare"
@@ -149,6 +147,15 @@ class Hunch < ApplicationRecord
   def proposed_input = action.to_h["input"].presence
 
   private
+
+  def work
+    lines = [ "#{I18n.t("hunches.prompt.intro")} **#{title}**", "", body ]
+    lines += [ "", "#{I18n.t("hunches.prompt.why_now")} #{why_now}" ] if why_now.present?
+    sources = Array(evidence).filter_map { |e| e["url"].presence && "- [#{e["title"].presence || e["url"]}](#{e["url"]})" }
+    lines += [ "", I18n.t("hunches.prompt.evidence"), *sources ] if sources.any?
+    lines += proposal_lines if proposal? && proposed_workflow
+    lines.join("\n")
+  end
 
   def proposal_lines
     lines = [ "", I18n.t("hunches.prompt.proposes", workflow: proposed_workflow.name, project: proposed_project&.name) ]

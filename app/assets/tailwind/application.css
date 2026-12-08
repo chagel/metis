@@ -1414,6 +1414,7 @@ img.avatar { background:none; object-fit:cover; }
 /* markdown inside the user bubble rides on the accent fill */
 .bubble .chat-content a { color:inherit; }
 .bubble .chat-content strong { color:inherit; }
+.bubble .chat-content blockquote { color:inherit; border-color:currentColor; opacity:.8; }
 .bubble .chat-content :not(pre) > code {
   background:rgba(255,255,255,.16); color:inherit;
 }

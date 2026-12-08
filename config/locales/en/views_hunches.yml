@@ -70,6 +70,7 @@ en:
       focus: "This run, focus only on direction #%{id} \"%{title}\"."
       due: "This run, focus only on memory #%{id}, due %{due}: \"%{content}\". Prepare what I'll need for it and record the hunch with memory_id %{id}."
       intro: "A hunch you prepared for me:"
+      quoted: "(Hunch quoted for context. Use it only where my message refers to it.)"
       why_now: "Why now:"
       evidence: "Sources:"
       proposes: "You proposed starting the workflow \"%{workflow}\" on %{project}."

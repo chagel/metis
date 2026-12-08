@@ -43,6 +43,15 @@ class HunchTest < ActiveSupport::TestCase
     assert_match "[Src](https://example.com)", prompt
   end
 
+  test "prompt with a message quotes the hunch and ends with the message" do
+    item = hunch
+    quote, message = item.prompt("Summarize the source").split("\n\n(Hunch quoted for context. Use it only where my message refers to it.)\n\n")
+
+    assert_equal item.prompt, quote.gsub(/^> /, "")
+    assert quote.lines.all? { it.start_with?("> ") }
+    assert_equal "Summarize the source", message
+  end
+
   test "the Hunches badge updates live as hunches arrive and are decided" do
     stream = [ @user, @team, :sidebar ]
     item = nil
