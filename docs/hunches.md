@@ -123,6 +123,10 @@ can be read: a card's title opens it on the tab (`/hunches?highlight=<id>`),
 expanded and highlighted. It isn't live; it's read on each visit,
 and continuing a hunch hides the list.
 
+A chat continued from a hunch opens with it as its first message. When the
+user types something, the hunch is a Markdown quote above their words, with a
+line saying to use it only where they refer to it (`Hunch#prompt`).
+
 `status` is the outcome: `ready`, then `used` (Useful, or the first message
 of a chat continued from it), `dismissed` (with an optional reason), or `expired` (left `ready` for
 `Hunch::TTL`, 14 days; `Hunch.expire_stale!` runs hourly from

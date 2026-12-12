@@ -70,6 +70,7 @@ zh-CN:
       focus: "这次只关注方向 #%{id}「%{title}」。"
       due: "这次只关注记忆 #%{id}（%{due} 到期）：「%{content}」。准备好我需要的，并用 memory_id %{id} 记录这个预感。"
       intro: "你为我准备的一个预感："
+      quoted: "（引用预感仅作背景，只在我的消息提到它时使用。）"
       why_now: "为什么是现在："
       evidence: "来源："
       proposes: "你提议在 %{project} 上启动工作流「%{workflow}」。"

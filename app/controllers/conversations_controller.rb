@@ -39,7 +39,7 @@ class ConversationsController < ApplicationController
 
   def create
     hunch = ready_hunch(params[:hunch_id])
-    content = [ hunch&.prompt, composed_content.presence ].compact.join("\n\n")
+    content = hunch ? hunch.prompt(composed_content) : composed_content
     uploads = composed_uploads
 
     if content.blank? && uploads.empty?
