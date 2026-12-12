@@ -98,7 +98,7 @@ class Routine < ApplicationRecord
         visibility: visibility, title: name
       )
     end
-    ConversationTurn.start(conversation, content: [ rendered_prompt(event), note ].compact.join("\n\n"))
+    ConversationTurn.start(conversation, content: [ rendered_prompt(event), note ].compact.join("\n\n"), kind: :routine_prompt)
     update!(last_run_at: Time.current)
     conversation
   end

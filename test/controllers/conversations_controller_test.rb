@@ -65,6 +65,19 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".home-hunches", count: 0
   end
 
+  test "a routine's prompt renders as a folded marker, not a user bubble" do
+    routine = @user.personal_team.routines.create!(user: @user, name: "Daily digest", prompt: "Run", cron: "0 9 * * *")
+    conversation = @user.conversations.create!(title: "Daily digest", routine: routine)
+    conversation.messages.create!(role: :user, content: "summarize my inbox", streaming_status: :done, kind: :routine_prompt)
+
+    sign_in @user
+    get conversation_path(conversation)
+    assert_response :success
+    assert_select ".msg-step--routine details summary", text: /Daily digest/
+    assert_select ".msg-step--routine details .chat-content", text: /summarize my inbox/
+    assert_select ".msg-user .bubble", text: /summarize my inbox/, count: 0
+  end
+
   test "sidebar frame refresh uses the current filters and team" do
     routine = @user.personal_team.routines.create!(user: @user, name: "Scheduled", prompt: "Run", cron: "0 9 * * *")
     @user.conversations.create!(title: "Routine fire", routine: routine)
