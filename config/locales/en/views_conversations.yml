@@ -120,6 +120,8 @@ en:
       local_tag: "Local"
       review_tag: "Review"
       handoff_tag: "Workflow"
+      routine_tag: "Routine"
+      routine_prompt: "%{name} · prompt"
       timestamp_ago: "%{time} ago"
       stamp_ago: "%{sender} · %{time} ago"
       stopped: "Stopped"

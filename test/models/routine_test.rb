@@ -111,7 +111,9 @@ class RoutineTest < ActiveSupport::TestCase
 
     assert_equal routine, conversation.routine
     assert_equal @user, conversation.user
-    assert_equal "user", conversation.messages.order(:id).first.role
+    prompt = conversation.messages.order(:id).first
+    assert_equal "user", prompt.role
+    assert prompt.routine_prompt?
     assert_not_nil routine.reload.last_run_at
   end
 

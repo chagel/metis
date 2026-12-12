@@ -1,4 +1,15 @@
-<% if !message.chat? %>
+<% if message.routine_prompt? %>
+  <%# A routine's standing instruction, not something the user just said:
+      folded so the run's result leads. %>
+  <div id="<%= dom_id(message) %>" class="msg-step msg-step--routine">
+    <span class="msg-step-tag"><%= t('.routine_tag') %></span>
+    <details class="msg-step-fold">
+      <summary><%= t('.routine_prompt', name: message.conversation.routine&.name || message.conversation.title) %></summary>
+      <div class="chat-content"><%= markdown(message.content) %></div>
+    </details>
+    <span class="msg-step-time"><%= message.created_at.strftime("%b %-d · %-l:%M %p") %></span>
+  </div>
+<% elsif !message.chat? %>
   <%# Workflow timeline records, not chat bubbles: the engine's step
       prompts, delegated steps' reports, and gate decisions. %>
   <% modifier, tag = { "step_prompt" => [ "", t('.step_tag') ],

@@ -3012,6 +3012,17 @@ body.drawer-open { overflow:hidden; }
 /* A run spun off from this chat — same accent as a launched run pill. */
 .msg-step--handoff { border-left-color:var(--accent); }
 .msg-step--handoff .msg-step-tag { color:var(--accent-fg); }
+.msg-step-fold { flex:1; min-width:0; }
+.msg-step-fold > summary {
+  cursor:pointer; list-style:none; font-size:13px; color:var(--ink-2);
+}
+.msg-step-fold > summary::-webkit-details-marker { display:none; }
+.msg-step-fold > summary::before {
+  content:"▸"; display:inline-block; margin-right:6px; color:var(--faint); transition:transform .15s;
+}
+.msg-step-fold[open] > summary::before { transform:rotate(90deg); }
+.msg-step-fold > summary:hover { color:var(--ink); }
+.msg-step-fold .chat-content { margin-top:8px; }
 
 /* ═══════════════════════════════════════════════════════════
    Run Board — cross-project kanban of WorkflowRuns. Read-only.
