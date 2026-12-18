@@ -187,6 +187,7 @@
       routines: "例程"
       models: "模型"
       limits: "限额"
+      usage: "用量"
       developer: "开发者"
       memory: "记忆"
       autonomy: "自主权"
@@ -282,6 +283,37 @@
         edit: "编辑"
         edit_hint: "Enter 保存 · Shift+Enter 换行 · Esc 取消"
         cancel: "取消"
+    usage:
+      show:
+        title: "用量"
+        heading: "用量"
+        all_teams: "所有团队"
+        periods:
+          24h: "24 小时"
+          7d: "7 天"
+          30d: "30 天"
+        col:
+          cost: "花费"
+          turns: "轮次"
+          input: "输入 token"
+          output: "输出 token"
+          cache: "缓存读取 token"
+        uncosted:
+          other: "%{count} 个轮次没有费用数据（出错、取消，或 pi 未定价的提供商），花费可能偏低。"
+        turns_count:
+          other: "%{count} 个轮次"
+        by_day: "每日花费"
+        by_source: "按来源"
+        by_user: "按用户"
+        by_team: "按团队"
+        by_model: "按模型"
+        sources:
+          chat: "对话"
+          routine: "例程"
+          workflow: "工作流"
+        deleted: "已删除"
+        unknown_model: "未知模型"
+        empty: "此期间没有轮次。"
     limits:
       show:
         title: "限额"

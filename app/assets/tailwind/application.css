@@ -1771,6 +1771,19 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .limits-row--warn td { background:var(--gold-soft); }
 .limits-row--over td { background:var(--danger-soft); color:var(--danger); }
 
+/* Settings → Usage */
+.usage-filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.usage-filters form { margin-left:auto; }
+.usage-scope { margin-left:auto; color:var(--ink-3); font-size:13px; }
+.usage-totals { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin:14px 0 6px; }
+.usage-stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:3px; }
+.usage-stat-label { font-size:12px; color:var(--ink-3); }
+.usage-stat-value { font-size:18px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+.usage-days { display:flex; align-items:flex-end; gap:3px; height:96px; }
+.usage-day { flex:1; height:100%; display:flex; align-items:flex-end; }
+.usage-day-bar { width:100%; min-height:1px; background:var(--accent); border-radius:3px 3px 0 0; opacity:.85; }
+.usage-day:hover .usage-day-bar { opacity:1; }
+
 /* ───────────── project dashboard (promoted workspace surface) ───────────── */
 .conn-repo { font-family:var(--fm); font-size:11px; color:var(--ink-3); margin-top:2px; }
 /* The dashboard fills the pane: header + meta + Needs you stay put, the

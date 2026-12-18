@@ -1,0 +1,33 @@
+<section class="settings-card">
+  <div class="settings-card-head">
+    <span class="settings-card-title"><%= title %></span>
+  </div>
+  <% if rows.any? %>
+    <table class="limits-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th><%= t('settings.usage.show.col.cost') %></th>
+          <th><%= t('settings.usage.show.col.turns') %></th>
+          <th><%= t('settings.usage.show.col.input') %></th>
+          <th><%= t('settings.usage.show.col.output') %></th>
+          <th><%= t('settings.usage.show.col.cache') %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr>
+            <td><%= label.call(row.key) %></td>
+            <td>$<%= format("%.2f", row.cost) %></td>
+            <td><%= number_with_delimiter(row.turns) %></td>
+            <td><%= number_to_human(row.input_tokens, precision: 3) %></td>
+            <td><%= number_to_human(row.output_tokens, precision: 3) %></td>
+            <td><%= number_to_human(row.cache_read_tokens, precision: 3) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="form-hint"><%= t('settings.usage.show.empty') %></p>
+  <% end %>
+</section>
