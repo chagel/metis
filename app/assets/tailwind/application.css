@@ -1763,6 +1763,16 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .field-check { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); cursor:pointer; }
 .form-actions { display:flex; gap:10px; margin-top:3px; }
 
+/* Settings → Limits: unattended-run caps and who is near them. */
+.limits-banner { margin:0 0 14px; border-radius:10px; padding:9px 13px; font-size:13px; border:1px solid; }
+.limits-banner--warn { background:color-mix(in srgb, var(--gold) 12%, var(--card)); color:var(--ink); border-color:color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.limits-banner--over { background:var(--danger-soft); color:var(--danger); border-color:var(--danger-line); }
+.limits-table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.limits-table th { text-align:left; font-weight:500; color:var(--ink-3); padding:6px 8px; border-bottom:1px solid var(--line); }
+.limits-table td { padding:7px 8px; border-bottom:1px solid var(--line); color:var(--ink-2); }
+.limits-row--warn td { background:color-mix(in srgb, var(--gold) 9%, transparent); }
+.limits-row--over td { background:var(--danger-soft); color:var(--danger); }
+
 /* ───────────── project dashboard (promoted workspace surface) ───────────── */
 .conn-repo { font-family:var(--fm); font-size:11px; color:var(--ink-3); margin-top:2px; }
 /* The dashboard fills the pane: header + meta + Needs you stay put, the

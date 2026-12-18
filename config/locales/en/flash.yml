@@ -147,6 +147,9 @@ en:
       do_it:
         notice: "Workflow started."
     settings:
+      limits:
+        update:
+          notice: "Limits saved."
       memories:
         destroy:
           notice: "Memory deleted."

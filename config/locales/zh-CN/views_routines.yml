@@ -13,6 +13,9 @@
         mine: "你还没有自己的例程。例程是一个会自动运行的已保存提示词 — 按计划或在收到 webhook 事件时触发 — 作为一次普通的智能体回合执行。"
         team: "还没有团队例程。"
       create_first: "创建你的第一个例程"
+      budget:
+        warn: "过去 24 小时内，你的例程已用 %{run_limit} 次中的 %{runs} 次运行，$%{cost_limit} 中的 $%{cost}。"
+        over: "你的例程已达每日限额：%{run_limit} 次中的 %{runs} 次运行，$%{cost_limit} 中的 $%{cost}。在较早的运行移出 24 小时窗口之前，触发会被拒绝。"
     routine:
       disabled: "已暂停"
       event: "当 %{type} 时"

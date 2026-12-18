@@ -12,6 +12,7 @@ class RoutinesController < ApplicationController
     routines = current_team.routines.visible_to(current_user).includes(:user, :project).order(:name)
     @mine, @team = current_team.personal? ? [ routines.to_a, [] ] : routines.partition(&:visibility_personal?)
     @tab = params[:tab].presence_in(%w[mine team]) || (@mine.empty? && @team.any? ? "team" : "mine")
+    @budget = UnattendedBudget.new(current_user)
   end
 
   def new

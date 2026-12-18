@@ -101,6 +101,9 @@ class Routine < ApplicationRecord
     ConversationTurn.start(conversation, content: [ rendered_prompt(event), note ].compact.join("\n\n"), kind: :routine_prompt)
     update!(last_run_at: Time.current)
     conversation
+  rescue UnattendedBudget::Exceeded => error
+    BudgetRefusal.record!(self, error.kind)
+    raise
   end
 
   # Scheduler path: row-locked so two overlapping scheduler ticks can't

@@ -13,6 +13,9 @@ en:
         mine: "No routines of your own yet. A routine is a saved prompt that runs on its own — on a schedule or when a webhook event arrives — as a normal agent turn."
         team: "No team routines yet."
       create_first: "Create your first routine"
+      budget:
+        warn: "Your routines have used %{runs} of %{run_limit} runs and $%{cost} of $%{cost_limit} in the last 24 hours."
+        over: "Your routines are at their daily limit: %{runs} of %{run_limit} runs, $%{cost} of $%{cost_limit}. Fires are refused until older runs leave the 24-hour window."
     routine:
       disabled: "Paused"
       event: "On %{type}"
