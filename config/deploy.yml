@@ -109,8 +109,8 @@ env:
     AWS_REGION: <%= ENV.fetch("AWS_REGION") %>
     JOB_CONCURRENCY: "3"
     # Per-user routine limits over a rolling 24 hours (docs/unattended-runs.md).
-    METIS_UNATTENDED_DAILY_RUNS: "100"
-    METIS_UNATTENDED_DAILY_COST_USD: "20"
+    METIS_UNATTENDED_DAILY_RUNS: "200"
+    METIS_UNATTENDED_DAILY_COST_USD: "40"
     WEB_CONCURRENCY: "2"
     METIS_LANGFUSE_ENABLED: "<%= ENV.fetch('METIS_LANGFUSE_ENABLED', '') %>"
     LANGFUSE_HOST: <%= ENV.fetch("LANGFUSE_HOST", "https://cloud.langfuse.com") %>
