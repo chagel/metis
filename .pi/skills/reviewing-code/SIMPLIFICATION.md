@@ -163,6 +163,61 @@ end
 
 Per the global preferences: pragmatism — let unknown errors hit Sentry; don't smother them.
 
+## TypeScript Examples
+
+The same signals, in TypeScript.
+
+```ts
+// BAD: optional chaining on a value the type already says is there
+function title(task: Task) {
+  return task?.title?.trim() ?? '';
+}
+
+// GOOD: trust the type
+function title(task: Task) {
+  return task.title.trim();
+}
+```
+
+```ts
+// BAD: a generic with one instantiation, and a type that restates the schema
+function load<T extends Task>(id: string): Promise<T> { … }
+interface CreateTaskInput { title: string; due?: number }
+const createTask = z.object({title: z.string(), due: z.number().optional()});
+
+// GOOD
+function load(id: string): Promise<Task> { … }
+const createTask = z.object({title: z.string(), due: z.number().optional()});
+type CreateTaskInput = z.infer<typeof createTask>;
+```
+
+```ts
+// BAD: try/catch that turns every failure into "not found"
+async function fetchTask(id: string) {
+  try {
+    return await api.get(id);
+  } catch {
+    return null;
+  }
+}
+
+// GOOD: catch the case you expect, let the rest reach the error monitor
+async function fetchTask(id: string) {
+  try {
+    return await api.get(id);
+  } catch (e) {
+    if (e instanceof NotFound) return null;
+    throw e;
+  }
+}
+```
+
+Also flag: a class with one method and no state (a function), an `enum` where
+a string-literal union does the job, `useMemo` / `useCallback` around cheap
+values with no memoized consumer, a hand-rolled helper the standard library
+already has (`Object.groupBy`, `structuredClone`, `Array.prototype.at`,
+`toSorted`).
+
 ## What *Not* to Flag
 
 - Removing a one-caller helper that has an obvious second caller incoming in a follow-up PR

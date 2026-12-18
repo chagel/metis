@@ -1,9 +1,30 @@
 ---
 name: reviewing-code
-description: Code review methodology — security checklist, Rails anti-patterns, review quality standards. Use when reviewing pull requests or generating PR review feedback.
+description: Code review methodology — the repo's own review rules first, then security, Rails or TypeScript patterns, and review quality standards. Use when reviewing pull requests or generating PR review feedback, in Metis or any other repository.
 ---
 
 # Reviewing Code
+
+## Before You Start: The Repo's Own Rules
+
+You may be reviewing a repository other than Metis. Before reading the diff,
+read the target repo's own guidance at the PR's head:
+
+- `CLAUDE.md` / `AGENTS.md` at the root, and any in the directories the PR touches
+- A review checklist, if it has one: `.claude/skills/*/review.md`,
+  `.pi/skills/*/`, `CONTRIBUTING.md`, `docs/` pages on reviewing or conventions
+- `.github/workflows/`: what CI already enforces (lint, types, tests, audit,
+  generated files). Don't report what CI fails on; it already blocks the merge.
+- The lint and compiler config (`biome.json`, `eslint.config.*`, `tsconfig.json`,
+  `.rubocop.yml`): a rule the repo turned off is a decision, not a finding
+
+Where the repo's rules and this skill's stack references differ, the repo
+wins. Its checklist is part of the review, not a suggestion: go through
+every item that the diff touches. This skill's methodology, severity,
+verdict and output rules still apply.
+
+The Metis-specific rules in this skill (tenancy by `Team`, connector grants,
+routines) apply only when reviewing Metis.
 
 ## Review Methodology
 
@@ -23,7 +44,7 @@ description: Code review methodology — security checklist, Rails anti-patterns
 3. **Check for regressions** — Does the change break existing behavior?
 4. **Verify test coverage** — New code should have tests; changed code should have updated tests. A test that exercises the wiring but never asserts the user-visible outcome is not coverage of the feature.
 5. **Review security** — See [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)
-6. **Check Rails patterns** — See [RAILS_PATTERNS.md](RAILS_PATTERNS.md)
+6. **Check stack patterns** — Rails: [RAILS_PATTERNS.md](RAILS_PATTERNS.md). TypeScript / Node / React: [TYPESCRIPT_PATTERNS.md](TYPESCRIPT_PATTERNS.md). Repo-specific checklist from *Before You Start* first.
 7. **Spot simplification opportunities** — See [SIMPLIFICATION.md](SIMPLIFICATION.md)
 8. **Read previous discussion** — Never re-raise issues already addressed in PR comments.
    A finding the author answered with reasoning, or the PR documents as a known
@@ -46,7 +67,7 @@ A path that needs the user or an admin to act against their own interest
 (deleting their own records to reset their own limit) is not a P1. Say who
 the attacker is; if you can't name one, it's not a security finding.
 
-A user's own data reaching the audience of something that user chose to
+In Metis, a user's own data reaching the audience of something that user chose to
 share (a chat they shared, a routine they made team-visible) is not a
 security finding either: the owner decides who sees their data. A connector
 grant is not such a choice; it lets Metis read the data, and who sees the
@@ -216,13 +237,14 @@ from memory, you'll get it wrong.
 Flag code that does the right thing but does too much of it. These are usually `suggestion:` (non-blocking) unless complexity is masking a bug.
 
 - **Duplication** — same logic in 2+ places. Suggest a shared method/concern only if duplication is exact and likely to drift.
-- **Defensive code on internal boundaries** — `try`, `&.`, `nil?` checks, or `rescue` for values guaranteed by the caller or framework. Trust internal guarantees; validate only at system boundaries (user input, external APIs).
+- **Defensive code on internal boundaries** — `try`, `&.`, `nil?`, `?.`, `?? fallback`, or `rescue` / `try {} catch` for values guaranteed by the caller, the framework or the type system. Trust internal guarantees; validate only at system boundaries (user input, external APIs).
 - **Premature abstraction** — single-caller helpers, one-method service objects, parametrized methods with one real call site. Three similar lines is better than the wrong abstraction.
 - **Dense one-liners** — chained `map.select.reject.group_by` that needs a comment to read. Prefer explicit intermediate variables.
 - **Nested conditionals / ternaries** — flatten with guard clauses, early returns, or case statements.
 - **Restating-code comments** — comments that paraphrase what the next line obviously does. Only the *why* (non-obvious constraint, workaround, surprise) earns a comment.
 - **Backwards-compat shims for unreleased code** — feature flags, fallbacks, or `# removed` placeholders for code paths nothing in production calls yet.
 - **Error handling for impossible states** — validating things the type system or DB constraint already enforces.
+- **Types that don't pull their weight** (TypeScript) — a generic with one instantiation, a wrapper type around a primitive with no invariant, an interface with one implementation, hand-written types that duplicate an inferred one (`z.infer`, `typeof`, `ReturnType`).
 
 When suggesting simplification: show the rewrite, don't just describe it. See [SIMPLIFICATION.md](SIMPLIFICATION.md) for concrete before/after examples.
 
@@ -246,3 +268,5 @@ Flag these in PRs that modify prompt files (`app/prompts/`, SKILL.md description
 
 - **Security checklist**: See [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)
 - **Rails anti-patterns to catch**: See [RAILS_PATTERNS.md](RAILS_PATTERNS.md)
+- **TypeScript / Node / React anti-patterns to catch**: See [TYPESCRIPT_PATTERNS.md](TYPESCRIPT_PATTERNS.md)
+- **Simplification examples (Ruby and TypeScript)**: See [SIMPLIFICATION.md](SIMPLIFICATION.md)
