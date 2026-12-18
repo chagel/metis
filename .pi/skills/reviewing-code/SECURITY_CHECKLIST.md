@@ -45,17 +45,17 @@ The first sections are written for Rails (Metis); the last one covers TypeScript
 
 ## TypeScript / Node / Web
 
-- [ ] Every request body, query, header, webhook payload and queue job is parsed with a schema (zod `strictObject` / `parse`), not cast with `as`
-- [ ] Mass assignment: no `{...row, ...body}` or spreading a parsed body into an insert/update; the tenant, author and role come from the verified session or token, never from the input
-- [ ] Every id in the input is checked: the row it changes and each row it points at belong to the caller's tenant and are visible to them
-- [ ] SQL uses tagged templates or bound parameters; no `sql.unsafe`, string concatenation or identifiers built from input
-- [ ] No `dangerouslySetInnerHTML`, `innerHTML`, or `href`/`src` from user input without sanitizing (and no `javascript:` URLs)
-- [ ] Outbound requests to user-supplied URLs (webhooks, link previews, imports) block private and loopback addresses, and re-check after redirects (SSRF)
-- [ ] JWT / token verification pins the algorithm, and checks issuer, audience and expiry (`jose` `jwtVerify` options)
-- [ ] Signatures and secrets compared with `crypto.timingSafeEqual`, not `===`
-- [ ] No secrets in client-exposed env (`VITE_*`, `NEXT_PUBLIC_*`, `import.meta.env`) or the browser bundle
-- [ ] No `child_process.exec` / `execSync` with interpolated input (use `execFile` with an args array); no `eval` / `new Function` on external data
-- [ ] File paths from input resolved and confined to their root (path traversal)
-- [ ] Cookies: `HttpOnly`, `Secure`, `SameSite`; state-changing routes that use cookie auth are protected against CSRF
-- [ ] CORS doesn't reflect arbitrary origins with credentials
-- [ ] `npm audit` / Dependabot alerts: a new dependency is maintained and needed
+Who may see a row and who may issue a token are in [DATA_ACCESS.md](DATA_ACCESS.md).
+
+- [ ] The tenant, author and role come from the verified session or token, never from the input. No `{...row, ...body}` into a write
+- [ ] Every id in the input is checked: the row it changes and each row it points at
+- [ ] Outbound requests to user-supplied URLs block private, loopback and link-local addresses at connect time, and again after redirects. A development exemption can't be on in production
+- [ ] `jose`: `jwtVerify` checks issuer and audience only when given them, and accepts a token without `exp` unless `requiredClaims` lists it
+- [ ] SAML: the signed assertion is the one that is read; audience, recipient and expiry are checked; an assertion and its request id work once
+- [ ] The address to return to after sign-in stays on our own origin
+- [ ] A session that says "admin" or "active" is checked against the database, or lives only briefly
+- [ ] Development sign-in and test switches stop the server from starting in production
+- [ ] Links from input allow only `http(s)` where they reach an email, another client or non-React HTML: zod's `z.url()` accepts `javascript:`. React 19 blocks such an `href` itself, so there it isn't a P1
+- [ ] Public endpoints without a session: a rate limit, a body size limit, and the same answer whether or not the record exists
+- [ ] Error reports carry no text that users typed, no request bodies and no tokens. An allowlist of fields holds better than removing known ones
+- [ ] MCP: a tool checks the same scope and permissions as its REST route, and results from an MCP server are untrusted input
