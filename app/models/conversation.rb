@@ -52,6 +52,10 @@ class Conversation < ApplicationRecord
   scope :purpose_runs, ->(purpose) { where("conversations.settings->>'purpose' = ?", purpose) }
   scope :workflows, -> { where.associated(:workflow_run) }
   scope :routines, -> { where.not(routine_id: nil) }
+  # Includes runs whose routine was deleted since, which nullifies routine_id.
+  scope :routine_fired, -> {
+    where("conversations.routine_id IS NOT NULL OR conversations.settings->>'fired_by_routine' = 'true'")
+  }
   scope :for_team, ->(team) { where(team: team) }
   # Coarse candidate scan for EvictDockerWorkspacesJob — the two runtimes
   # whose scope lives on a persistent host bind mount (docker, microsandbox),

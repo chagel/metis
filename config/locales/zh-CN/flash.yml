@@ -140,6 +140,9 @@
       do_it:
         notice: "工作流已启动。"
     settings:
+      limits:
+        update:
+          notice: "限额已保存。"
       memories:
         destroy:
           notice: "记忆已删除。"

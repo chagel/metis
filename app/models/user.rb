@@ -10,6 +10,7 @@ class User < ApplicationRecord
   has_many :memberships, dependent: :destroy
   has_many :teams, through: :memberships
   has_many :conversations, dependent: :destroy
+  has_many :budget_refusals, dependent: :delete_all
   has_many :connector_credentials, dependent: :destroy
   has_many :identities, dependent: :destroy
   has_many :oauth_grants, dependent: :destroy

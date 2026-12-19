@@ -48,6 +48,14 @@ class Message < ApplicationRecord
   }
   scope :conversational, -> { where(role: %i[user assistant]) }
   scope :replies_of, ->(user, team) { assistant.joins(:conversation).where(conversations: { user_id: user.id, team_id: team.id }) }
+  # Replies to a routine's own prompt, not to a person following up in its chat.
+  scope :routine_replies, -> {
+    assistant.where(<<~SQL.squish, user: roles[:user], routine_prompt: kinds[:routine_prompt])
+      (SELECT prompts.kind FROM messages prompts
+       WHERE prompts.conversation_id = messages.conversation_id AND prompts.role = :user AND prompts.id < messages.id
+       ORDER BY prompts.id DESC LIMIT 1) = :routine_prompt
+    SQL
+  }
   scope :applying_memories, -> { where("cardinality(messages.applied_memory_ids) > 0") }
   # An in-flight turn: the assistant message still pending or streaming.
   scope :inflight, -> { assistant.where(streaming_status: %i[pending streaming]) }

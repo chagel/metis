@@ -40,6 +40,9 @@ production:
   prune_memory_changes:
     command: "MemoryChange.prune!"
     schedule: at 4:41am every day
+  prune_budget_refusals:
+    command: "BudgetRefusal.prune!"
+    schedule: at 4:53am every day
   reclaim_silent_bridge_tasks:
     class: ReclaimSilentBridgeTasksJob
     schedule: every 5 minutes
