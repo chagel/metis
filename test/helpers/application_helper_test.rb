@@ -49,6 +49,7 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "940", format_tokens(940)
     assert_equal "1.5k", format_tokens(1530)
     assert_equal "272k", format_tokens(272000)
+    assert_equal "2.3M", format_tokens(2_340_000)
   end
 
   test "token_summary is blank when no tokens were recorded" do

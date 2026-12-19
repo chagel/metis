@@ -1,0 +1,6 @@
+<% if current_user.superuser? %>
+  <nav class="skills-tabs">
+    <%= link_to t('.usage'), usage_path, class: "skills-tab #{'is-active' if controller_name == 'usage'}" %>
+    <%= link_to t('.limits'), limits_path, class: "skills-tab #{'is-active' if controller_name == 'limits'}" %>
+  </nav>
+<% end %>

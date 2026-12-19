@@ -4,11 +4,13 @@
 
 <main class="pane">
   <header class="pane-head">
-    <h1 class="pane-title"><%= t('.heading') %></h1>
+    <h1 class="pane-title"><%= t('settings.usage.show.heading') %></h1>
   </header>
 
   <div class="pane-body">
     <div class="pane-inner">
+      <%= render "settings/usage/tabs" %>
+
       <% if [ over, near, refused ].any?(&:positive?) %>
         <div class="flash <%= over.positive? || refused.positive? ? 'alert' : 'warn' %>" role="status">
           <%= [ (t('.banner.over', count: over) if over.positive?),

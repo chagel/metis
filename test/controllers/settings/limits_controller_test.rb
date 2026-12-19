@@ -46,6 +46,8 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     get limits_path
 
     assert_response :success
+    assert_select ".skills-tab.is-active", "Limits"
+    assert_select ".nav-item.on", "Usage"
     assert_select ".flash.alert", /1 user at a limit · 1 fire refused/
     assert_select ".limits-row--over td", @member.email
   end

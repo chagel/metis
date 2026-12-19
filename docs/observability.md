@@ -12,7 +12,15 @@ There are two layers, usable independently:
    `cache_read_tokens`, **`cost`** (USD), and **`model_key`** (the model that
    served the turn). Cost and model come straight from pi — pi prices each
    turn itself and returns the figure on the `get_session_stats` RPC, so
-   Metis multiplies nothing. The per-message footer shows them.
+   Metis multiplies nothing. The per-message footer shows them, and
+   **Settings → Usage** (`UsageReport`) sums them by day, source (chat,
+   routine, workflow), user, team and model over 24 hours, 7 or 30 days.
+   A turn counts against whoever sent the message that started it, else the
+   conversation's owner. Superusers see every team; a team admin sees their
+   own, without teammates' personal conversations (`docs/tenancy.md`). Turns
+   with no cost are counted and flagged, never priced; a fork's copied history
+   and a delegated step's report line are not turns. Superusers set the
+   unattended-run limits on its **Limits** tab (`docs/unattended-runs.md`).
 2. **Langfuse export (opt-in).** When enabled, `ChatJob` emits one OTel trace
    per turn via `Observability::LangfuseTrace`.
 

@@ -209,7 +209,7 @@ en:
       workflows: "Workflows"
       routines: "Routines"
       models: "Models"
-      limits: "Limits"
+      usage: "Usage"
       developer: "Developer"
       memory: "Memory"
       autonomy: "Autonomy"
@@ -310,10 +310,43 @@ en:
         edit: "Edit"
         edit_hint: "Enter to save · Shift+Enter for a new line · Esc to cancel"
         cancel: "Cancel"
+    usage:
+      show:
+        title: "Usage"
+        heading: "Usage"
+        all_teams: "All teams"
+        personal_excluded: "Teammates' personal chats are private and not included."
+        periods:
+          24h: "24 hours"
+          7d: "7 days"
+          30d: "30 days"
+        col:
+          cost: "Spend"
+          turns: "Turns"
+          input: "Input tokens"
+          output: "Output tokens"
+          cache: "Cache-read tokens"
+        uncosted:
+          one: "1 turn has no cost data (errored, canceled, or a provider pi doesn't price); spend may be understated."
+          other: "%{count} turns have no cost data (errored, canceled, or a provider pi doesn't price); spend may be understated."
+        by_day: "Spend by day"
+        by_source: "By source"
+        by_user: "By user"
+        by_team: "By team"
+        by_model: "By model"
+        sources:
+          chat: "Chat"
+          routine: "Routines"
+          workflow: "Workflows"
+        deleted: "Deleted"
+        unknown_model: "Unknown model"
+        empty: "No turns in this period."
+      tabs:
+        usage: "Usage"
+        limits: "Limits"
     limits:
       show:
         title: "Limits"
-        heading: "Limits"
         caps_title: "Unattended runs"
         caps_sub: "Each user's routine runs are capped over a rolling 24 hours. Changes apply to the next fire; no deploy needed."
         runs_label: "Runs per user per 24 hours"

@@ -46,16 +46,20 @@ class Conversation < ApplicationRecord
   # (_convo.html.erb): a workflow run, else a routine fire, else a plain
   # chat. Used by the sidebar's kind filter.
   scope :chats, -> { where(routine_id: nil).where.missing(:workflow_run) }
+  # Includes runs whose routine was deleted since, which nullifies routine_id.
+  ROUTINE_FIRED_SQL = "(conversations.routine_id IS NOT NULL OR conversations.settings->>'fired_by_routine' = 'true')".freeze
+  # The same kinds as a SQL expression, except that a deleted routine's runs
+  # stay 'routine'; needs a LEFT JOIN on workflow_runs.
+  KIND_SQL = "CASE WHEN workflow_runs.id IS NOT NULL THEN 'workflow' " \
+             "WHEN #{ROUTINE_FIRED_SQL} THEN 'routine' " \
+             "ELSE 'chat' END".freeze
 
   # Runs of a purpose routine (Foresight, MemoryReview), kept after the
   # routine itself is deleted.
   scope :purpose_runs, ->(purpose) { where("conversations.settings->>'purpose' = ?", purpose) }
   scope :workflows, -> { where.associated(:workflow_run) }
   scope :routines, -> { where.not(routine_id: nil) }
-  # Includes runs whose routine was deleted since, which nullifies routine_id.
-  scope :routine_fired, -> {
-    where("conversations.routine_id IS NOT NULL OR conversations.settings->>'fired_by_routine' = 'true'")
-  }
+  scope :routine_fired, -> { where(ROUTINE_FIRED_SQL) }
   scope :for_team, ->(team) { where(team: team) }
   # Coarse candidate scan for EvictDockerWorkspacesJob — the two runtimes
   # whose scope lives on a persistent host bind mount (docker, microsandbox),

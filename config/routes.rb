@@ -108,7 +108,8 @@ Rails.application.routes.draw do
     end
 
     resource :account, only: %i[show update destroy], controller: "settings/accounts"
-    resource :limits, only: %i[show update], controller: "settings/limits"
+    resource :limits, path: "usage/limits", only: %i[show update], controller: "settings/limits"
+    resource :usage, only: :show, controller: "settings/usage"
     resource :developer, only: %i[show], controller: "settings/developer"
     post  "developer/bridge_token", to: "settings/developer#bridge_token", as: :developer_bridge_token
     patch "developer/bridge_prefs", to: "settings/developer#bridge_prefs", as: :developer_bridge_prefs

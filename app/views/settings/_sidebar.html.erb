@@ -103,14 +103,14 @@
       </svg>
       <span><%= t('.models') %></span>
     <% end %>
-    <% if current_user.superuser? %>
-      <%= link_to limits_path,
-            class: "nav-item#{' on' if controller_name == 'limits'}" do %>
+    <% if usage_viewer? %>
+      <%= link_to usage_path,
+            class: "nav-item#{' on' if %w[usage limits].include?(controller_name)}" do %>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2.5 11.5a5.5 5.5 0 0 1 11 0M8 11.5l2.5-3.5"/>
+          <path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/>
         </svg>
-        <span><%= t('.limits') %></span>
+        <span><%= t('.usage') %></span>
       <% end %>
     <% end %>
     <%= link_to developer_path,
