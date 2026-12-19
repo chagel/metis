@@ -1003,6 +1003,7 @@ img.avatar { background:none; object-fit:cover; }
 .flash.notice { background:var(--accent-soft); color:var(--accent-fg); }
 .flash.alert,
 .flash.error { background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger-line); }
+.flash.warn { background:var(--gold-soft); color:var(--ink); border:1px solid var(--gold-line); }
 .flash-toast {
   position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:50;
   display:flex; flex-direction:column; gap:8px;
@@ -1764,13 +1765,10 @@ turbo-frame[aria-busy="true"] .ref-placeholder-spinner { display:block; }
 .form-actions { display:flex; gap:10px; margin-top:3px; }
 
 /* Settings → Limits: unattended-run caps and who is near them. */
-.limits-banner { margin:0 0 14px; border-radius:10px; padding:9px 13px; font-size:13px; border:1px solid; }
-.limits-banner--warn { background:color-mix(in srgb, var(--gold) 12%, var(--card)); color:var(--ink); border-color:color-mix(in srgb, var(--gold) 45%, var(--line)); }
-.limits-banner--over { background:var(--danger-soft); color:var(--danger); border-color:var(--danger-line); }
 .limits-table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
 .limits-table th { text-align:left; font-weight:500; color:var(--ink-3); padding:6px 8px; border-bottom:1px solid var(--line); }
 .limits-table td { padding:7px 8px; border-bottom:1px solid var(--line); color:var(--ink-2); }
-.limits-row--warn td { background:color-mix(in srgb, var(--gold) 9%, transparent); }
+.limits-row--warn td { background:var(--gold-soft); }
 .limits-row--over td { background:var(--danger-soft); color:var(--danger); }
 
 /* ───────────── project dashboard (promoted workspace surface) ───────────── */

@@ -40,13 +40,13 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
   test "the page lists users near a limit and warns" do
     DeploymentSetting.current.update!(unattended_daily_runs: 1)
     @routine.fire!
-    @member.budget_refusals.create!(routine: @routine, kind: :runs)
+    @member.budget_refusals.create!
 
     sign_in @superuser
     get limits_path
 
     assert_response :success
-    assert_select ".limits-banner--over", /1 user at a limit · 1 fire refused/
+    assert_select ".flash.alert", /1 user at a limit · 1 fire refused/
     assert_select ".limits-row--over td", @member.email
   end
 
@@ -57,6 +57,6 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     sign_in @member
     get routines_path
 
-    assert_select ".limits-banner--over", /at their daily limit/
+    assert_select ".flash.alert", /at their daily limit/
   end
 end

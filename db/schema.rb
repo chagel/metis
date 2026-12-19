@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000150) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -74,10 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000100) do
 
   create_table "budget_refusals", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.integer "kind", null: false
-    t.bigint "routine_id"
     t.bigint "user_id", null: false
-    t.index ["routine_id"], name: "index_budget_refusals_on_routine_id"
     t.index ["user_id", "created_at"], name: "index_budget_refusals_on_user_id_and_created_at"
   end
 
@@ -141,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000100) do
     t.index ["starred_at"], name: "index_conversations_on_starred_at"
     t.index ["team_id"], name: "index_conversations_on_team_id"
     t.index ["title"], name: "index_conversations_on_title_trigram", opclass: :gin_trgm_ops, using: :gin
+    t.index ["user_id", "created_at"], name: "index_conversations_routine_runs_on_user_and_created_at", where: "(routine_id IS NOT NULL)"
     t.index ["user_id"], name: "index_conversations_on_user_id"
   end
 
@@ -553,7 +551,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000100) do
   add_foreign_key "artifact_shares", "users", column: "created_by_id"
   add_foreign_key "autonomies", "teams", on_delete: :cascade
   add_foreign_key "autonomies", "users", on_delete: :cascade
-  add_foreign_key "budget_refusals", "routines", on_delete: :nullify
   add_foreign_key "budget_refusals", "users"
   add_foreign_key "connector_credentials", "connectors"
   add_foreign_key "connector_credentials", "users"

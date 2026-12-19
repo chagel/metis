@@ -52,14 +52,26 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
     end
   end
 
-  test "a refused fire is recorded with the limit it hit, and old refusals are pruned" do
-    stale = @user.budget_refusals.create!(routine: @routine, kind: :runs, created_at: 31.days.ago)
+  test "a refused fire is recorded, and old refusals are pruned" do
+    stale = @user.budget_refusals.create!(created_at: 31.days.ago)
     with_limits(runs: 100, cost: 0) do
       assert_raises(UnattendedBudget::Exceeded) { @routine.fire! }
     end
 
-    assert_equal [ "cost" ], @user.budget_refusals.pluck(:kind)
+    assert_equal 1, @user.budget_refusals.count
     assert_not BudgetRefusal.exists?(stale.id)
+  end
+
+  test "active budgets match per-user counts, from grouped queries" do
+    with_limits(runs: 100, cost: 100) do
+      @routine.fire!.messages.where(role: :assistant).update_all(cost: 0.75)
+      idle = User.create!(email: "idle-#{SecureRandom.hex(4)}@example.com", password: "password123")
+      idle.budget_refusals.create!
+
+      budgets = UnattendedBudget.active.index_by(&:user)
+      assert_equal [ 1, 0.75, 0 ], [ budgets[@user].runs, budgets[@user].cost, budgets[@user].refusals ]
+      assert_equal [ 0, 1 ], [ budgets[idle].runs, budgets[idle].refusals ]
+    end
   end
 
   test "level warns from 80% and is over at a limit or after a refusal" do
@@ -74,7 +86,7 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
 
     with_limits(runs: 100, cost: 100) do
       assert_equal :ok, UnattendedBudget.new(@user).level
-      @user.budget_refusals.create!(routine: @routine, kind: :runs)
+      @user.budget_refusals.create!
       assert_equal :over, UnattendedBudget.new(@user).level
     end
   end

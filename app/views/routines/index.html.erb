@@ -9,10 +9,10 @@
 
   <div class="pane-body">
     <div class="pane-inner">
-      <% unless @budget.level == :ok %>
-        <div class="limits-banner limits-banner--<%= @budget.level %>" role="status">
+      <% if @budget && @budget.level != :ok %>
+        <div class="flash <%= @budget.level == :over ? 'alert' : 'warn' %>" role="status">
           <%= t(".budget.#{@budget.level}", runs: @budget.runs, run_limit: @budget.run_limit,
-                cost: format("%.2f", @budget.cost), cost_limit: format("%.2f", @budget.cost_limit)) %>
+                cost: format_cost(@budget.cost), cost_limit: format_cost(@budget.cost_limit)) %>
         </div>
       <% end %>
       <% unless current_team.personal? %>
