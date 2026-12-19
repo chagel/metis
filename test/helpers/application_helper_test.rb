@@ -39,6 +39,12 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_predicate markdown("hello"), :html_safe?
   end
 
+  test "format_cost keeps 4 decimals only for sub-cent amounts" do
+    assert_equal "$0.0011", format_cost(0.0011)
+    assert_equal "$1.23", format_cost(1.234)
+    assert_equal "$0.00", format_cost(0)
+  end
+
   test "format_tokens abbreviates counts of a thousand or more" do
     assert_equal "940", format_tokens(940)
     assert_equal "1.5k", format_tokens(1530)
