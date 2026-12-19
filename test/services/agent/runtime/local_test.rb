@@ -192,6 +192,22 @@ class Agent::Runtime::LocalTest < ActiveSupport::TestCase
     assert_equal [ "ok.txt" ], names
   end
 
+  test "keeps an artifact whose mtime trails the turn start by the kernel clock lag" do
+    travel_to Time.current do
+      with_pi_session(fake_session) do
+        @runtime.run(pi_args: [ "--mode", "rpc" ]) do |_s|
+          FileUtils.mkdir_p(@workspace.artifacts_dir)
+          lagging = @workspace.artifacts_dir.join("lag.txt")
+          File.write(lagging, "written as the turn started")
+          lag = Time.now - 0.01
+          File.utime(lag, lag, lagging)
+        end
+      end
+    end
+
+    assert_equal [ "lag.txt" ], @runtime.artifacts.map { |a| a[:filename] }
+  end
+
   test "ignores artifacts older than this turn" do
     FileUtils.mkdir_p(@workspace.artifacts_dir)
     stale = @workspace.artifacts_dir.join("old.txt")
