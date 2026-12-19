@@ -289,6 +289,10 @@ module Agent
 
       private
 
+      # File mtimes come from the kernel's coarse clock, which can trail
+      # Time.current; a second of slack keeps a file written as the turn starts.
+      def artifact_window_start = Time.current.floor - 1.second
+
       # A fresh sandbox for a conversation that already had a pi session: the
       # sandbox holding pi's transcript was reaped. Local/Docker never set the
       # flag (their workspace persists on the host), so this stays false there.

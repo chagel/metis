@@ -216,7 +216,7 @@ module Agent
         # continued here must still get the lost-files warning.
         @workspace_evicted = conversation.backend_session_id.present? && !workspace.workspace_dir.directory?
         workspace.ensure!
-        turn_started_at = Time.current.floor  # see Local#run
+        turn_started_at = artifact_window_start
         begin
           # Staging inside the begin so the ensure's mcp discard covers a
           # failure mid-staging, not just a failed boot.

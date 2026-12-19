@@ -150,7 +150,7 @@ module Agent
         init_timings
         sandbox = timed(:acquire) { acquire_sandbox }
         @sandbox_id = sandbox.id
-        turn_started_at = Time.current.floor  # see Local#run
+        turn_started_at = artifact_window_start
         execute(sandbox, pi_args: pi_args, extension_ui: extension_ui, &block)
       ensure
         if sandbox

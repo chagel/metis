@@ -128,7 +128,7 @@ module Agent
         workspace.stage_mcp_config(mcp_config)
         workspace.stage_identity(identity_content)
         workspace.stage_skills
-        turn_started_at = Time.current.floor  # see Local#run
+        turn_started_at = artifact_window_start
         env = sandbox_env
         emit_status(:starting, "Starting container")
         session = PiAgent.session(
