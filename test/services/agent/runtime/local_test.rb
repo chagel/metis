@@ -193,13 +193,15 @@ class Agent::Runtime::LocalTest < ActiveSupport::TestCase
   end
 
   test "keeps an artifact whose mtime trails the turn start by the kernel clock lag" do
-    with_pi_session(fake_session) do
-      @runtime.run(pi_args: [ "--mode", "rpc" ]) do |_s|
-        FileUtils.mkdir_p(@workspace.artifacts_dir)
-        lagging = @workspace.artifacts_dir.join("lag.txt")
-        File.write(lagging, "written as the turn started")
-        lag = Time.now.floor - 0.01
-        File.utime(lag, lag, lagging)
+    travel_to Time.current do
+      with_pi_session(fake_session) do
+        @runtime.run(pi_args: [ "--mode", "rpc" ]) do |_s|
+          FileUtils.mkdir_p(@workspace.artifacts_dir)
+          lagging = @workspace.artifacts_dir.join("lag.txt")
+          File.write(lagging, "written as the turn started")
+          lag = Time.now - 0.01
+          File.utime(lag, lag, lagging)
+        end
       end
     end
 
