@@ -11,9 +11,9 @@ class UnattendedBudget
   # from three grouped queries.
   def self.active(setting: DeploymentSetting.current)
     since = WINDOW.ago
-    recent = Conversation.routines.where(created_at: since..)
+    recent = Conversation.routine_fired.where(created_at: since..)
     runs = recent.group(:user_id).count
-    cost = Message.assistant.joins(:conversation).merge(recent).group("conversations.user_id").sum(:cost)
+    cost = Message.routine_replies.joins(:conversation).merge(recent).group("conversations.user_id").sum(:cost)
     refusals = BudgetRefusal.since(since).group(:user_id).count
     User.where(id: runs.keys | refusals.keys).map do |user|
       new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_d, refusals: refusals[user.id].to_i)
@@ -35,7 +35,7 @@ class UnattendedBudget
 
   def runs = @runs ||= recent.count
 
-  def cost = @cost ||= Message.assistant.where(conversation: recent).sum(:cost)
+  def cost = @cost ||= Message.routine_replies.where(conversation: recent).sum(:cost)
 
   def refusals = @refusals ||= @user.budget_refusals.since(WINDOW.ago).count
 
@@ -61,5 +61,5 @@ class UnattendedBudget
 
   def cost_reached? = cost >= cost_limit
 
-  def recent = @user.conversations.routines.where(created_at: WINDOW.ago..)
+  def recent = @user.conversations.routine_fired.where(created_at: WINDOW.ago..)
 end

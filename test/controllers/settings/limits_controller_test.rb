@@ -100,4 +100,26 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".flash.alert", /turned off/
     assert_select ".flash.alert", text: /older runs/, count: 0
   end
+
+  test "a refused save keeps showing the caps in force" do
+    DeploymentSetting.current.update!(unattended_daily_runs: 100)
+    @routine.fire!
+    sign_in @superuser
+    patch limits_path, params: { deployment_setting: { unattended_daily_runs: -1 } }
+
+    assert_response :unprocessable_entity
+    assert_select ".limits-row--ok td", "1 / 100"
+    assert_select "input[name='deployment_setting[unattended_daily_runs]'][value='-1']"
+  end
+
+  test "limits beyond the columns' capacity are refused" do
+    sign_in @superuser
+    [ { unattended_daily_runs: 2_147_483_648 }, { unattended_daily_cost: "100000000" }, { unattended_daily_cost: "99999999.995" } ].each do |params|
+      patch limits_path, params: { deployment_setting: params }
+      assert_response :unprocessable_entity
+    end
+
+    patch limits_path, params: { deployment_setting: { unattended_daily_runs: 2_147_483_647, unattended_daily_cost: "99999999.99" } }
+    assert_redirected_to limits_path
+  end
 end

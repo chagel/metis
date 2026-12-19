@@ -7,12 +7,14 @@ class Settings::LimitsController < ApplicationController
   before_action :set_setting
 
   def show
+    load_budgets
   end
 
   def update
     if @setting.update(limit_params)
       redirect_to limits_path, notice: t("flash.settings.limits.update.notice")
     else
+      load_budgets
       render :show, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordNotUnique
@@ -24,7 +26,10 @@ class Settings::LimitsController < ApplicationController
 
   def set_setting
     @setting = DeploymentSetting.current
-    @budgets = UnattendedBudget.active(setting: @setting).sort_by { |budget| [ -budget.runs, -budget.cost ] }
+  end
+
+  def load_budgets
+    @budgets = UnattendedBudget.active.sort_by { |budget| [ -budget.runs, -budget.cost ] }
   end
 
   def limit_params

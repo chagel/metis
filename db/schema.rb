@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000150) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000160) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -138,7 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000150) do
     t.index ["starred_at"], name: "index_conversations_on_starred_at"
     t.index ["team_id"], name: "index_conversations_on_team_id"
     t.index ["title"], name: "index_conversations_on_title_trigram", opclass: :gin_trgm_ops, using: :gin
-    t.index ["user_id", "created_at"], name: "index_conversations_routine_runs_on_user_and_created_at", where: "(routine_id IS NOT NULL)"
+    t.index ["user_id", "created_at"], name: "index_conversations_routine_runs_on_user_and_created_at", where: "((routine_id IS NOT NULL) OR ((settings ->> 'fired_by_routine'::text) = 'true'::text))"
     t.index ["user_id"], name: "index_conversations_on_user_id"
   end
 

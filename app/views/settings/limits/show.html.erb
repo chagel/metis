@@ -32,12 +32,12 @@
 
           <div class="form-row">
             <%= form.label :unattended_daily_runs, t('.runs_label') %>
-            <%= form.number_field :unattended_daily_runs, min: 0, step: 1, placeholder: defaults.unattended_daily_runs %>
+            <%= form.number_field :unattended_daily_runs, min: 0, max: DeploymentSetting::MAX_RUNS, step: 1, placeholder: defaults.unattended_daily_runs %>
             <p class="form-hint"><%= t('.runs_hint', value: defaults.unattended_daily_runs) %></p>
           </div>
           <div class="form-row">
             <%= form.label :unattended_daily_cost, t('.cost_label') %>
-            <%= form.number_field :unattended_daily_cost, min: 0, step: 0.01, placeholder: format("%.2f", defaults.unattended_daily_cost) %>
+            <%= form.number_field :unattended_daily_cost, min: 0, max: DeploymentSetting::MAX_COST, step: 0.01, placeholder: format("%.2f", defaults.unattended_daily_cost) %>
             <p class="form-hint"><%= t('.cost_hint', value: format("%.2f", defaults.unattended_daily_cost)) %></p>
           </div>
           <div class="form-actions">

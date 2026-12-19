@@ -80,6 +80,28 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
     assert_equal :warn, UnattendedBudget.new(@user).level
   end
 
+  test "deleting the routine doesn't reset the budget" do
+    with_limits(runs: 1, cost: 100) do
+      @routine.fire!.messages.where(role: :assistant).update_all(cost: 0.5)
+      @routine.destroy!
+
+      [ UnattendedBudget.new(@user), UnattendedBudget.active.find { |budget| budget.user == @user } ].each do |budget|
+        assert_equal [ 1, 0.5 ], [ budget.runs, budget.cost ]
+      end
+      assert_raises(UnattendedBudget::Exceeded) { UnattendedBudget.new(@user).check! }
+    end
+  end
+
+  test "a person's follow-up in a routine chat isn't unattended spend" do
+    conversation = @routine.fire!
+    conversation.messages.assistant.update_all(cost: 0.2, streaming_status: Message.streaming_statuses[:done])
+    _, reply = ConversationTurn.start(conversation, content: "Go on", sender: @user)
+    reply.update!(cost: 10)
+
+    assert_equal 0.2, UnattendedBudget.new(@user).cost
+    assert_equal 0.2, UnattendedBudget.active.find { |budget| budget.user == @user }.cost
+  end
+
   test "active budgets match per-user counts, from grouped queries" do
     with_limits(runs: 100, cost: 100) do
       @routine.fire!.messages.where(role: :assistant).update_all(cost: 0.75)
