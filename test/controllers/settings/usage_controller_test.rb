@@ -21,6 +21,9 @@ class Settings::UsageControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".usage-stat-value", "$1.25"
     assert_select "td", "Acme"
+    assert_select ".skills-tab.is-active", "Usage"
+    assert_select ".skills-tab[href='#{limits_path}']", "Limits"
+    assert_select "form[action='#{limits_path}']", false
   end
 
   test "a team admin sees their own team, and no team picker" do
@@ -32,6 +35,7 @@ class Settings::UsageControllerTest < ActionDispatch::IntegrationTest
     assert_select ".usage-scope", "Acme"
     assert_select ".usage-stat-value", "$1.25"
     assert_select "select#team_id", false
+    assert_select ".skills-tab", false
   end
 
   test "each day shows its tokens, even without a cost" do

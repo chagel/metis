@@ -19,8 +19,8 @@ There are two layers, usable independently:
    conversation's owner. Superusers see every team; a team admin sees their
    own, without teammates' personal conversations (`docs/tenancy.md`). Turns
    with no cost are counted and flagged, never priced; a fork's copied history
-   and a delegated step's report line are not turns. Superusers also set the
-   unattended-run limits there (`docs/unattended-runs.md`).
+   and a delegated step's report line are not turns. Superusers set the
+   unattended-run limits on its **Limits** tab (`docs/unattended-runs.md`).
 2. **Langfuse export (opt-in).** When enabled, `ChatJob` emits one OTel trace
    per turn via `Observability::LangfuseTrace`.
 

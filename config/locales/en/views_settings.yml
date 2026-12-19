@@ -341,15 +341,20 @@ en:
         deleted: "Deleted"
         unknown_model: "Unknown model"
         empty: "No turns in this period."
-      limits:
-        caps_title: "Unattended run limits"
+      tabs:
+        usage: "Usage"
+        limits: "Limits"
+    limits:
+      show:
+        title: "Limits"
+        caps_title: "Unattended runs"
         caps_sub: "Each user's routine runs are capped over a rolling 24 hours. Changes apply to the next fire; no deploy needed."
         runs_label: "Runs per user per 24 hours"
         runs_hint: "Leave blank for the deployment default (%{value})."
         cost_label: "Spend per user per 24 hours (USD)"
         cost_hint: "Leave blank for the deployment default ($%{value})."
         save: "Save limits"
-        usage_title: "Unattended runs, last 24 hours"
+        usage_title: "Last 24 hours"
         usage_sub: "Users with a routine run or a refused fire. Amber from 80% of a limit; red at a limit or after a refusal."
         usage_empty: "No routine runs in the last 24 hours."
         col:
@@ -357,16 +362,16 @@ en:
           runs: "Runs"
           cost: "Spend"
           refused: "Refused"
-      limits_banner:
-        over:
-          one: "1 user at a limit"
-          other: "%{count} users at a limit"
-        near:
-          one: "1 user near a limit"
-          other: "%{count} users near a limit"
-        refused:
-          one: "1 fire refused"
-          other: "%{count} fires refused"
+        banner:
+          over:
+            one: "1 user at a limit"
+            other: "%{count} users at a limit"
+          near:
+            one: "1 user near a limit"
+            other: "%{count} users near a limit"
+          refused:
+            one: "1 fire refused"
+            other: "%{count} fires refused"
     accounts:
       show:
         title: "Account"
