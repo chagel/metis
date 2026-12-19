@@ -94,6 +94,17 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".flash.alert", /\A\s*1 fire refused\s*\z/
   end
 
+  test "refusals before the caps were raised don't keep the page red" do
+    @routine.fire!
+    @member.budget_refusals.create!(created_at: 1.hour.ago)
+    DeploymentSetting.current.update!(unattended_daily_runs: 100)
+
+    sign_in @superuser
+    get limits_path
+    assert_select ".flash", count: 0
+    assert_select ".limits-row--ok td", text: "1"
+  end
+
   test "a zero cap says runs are off rather than waiting on the window" do
     DeploymentSetting.current.update!(unattended_daily_runs: 0)
     sign_in @member

@@ -15,17 +15,22 @@ class UnattendedBudget
     runs = recent.group(:user_id).count
     cost = Message.routine_replies.joins(:conversation).merge(recent).group("conversations.user_id").sum(:cost)
     refusals = BudgetRefusal.since(since).group(:user_id).count
+    current = BudgetRefusal.since(refusal_cutoff(setting)).group(:user_id).count
     User.where(id: runs.keys | refusals.keys).map do |user|
-      new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_d, refusals: refusals[user.id].to_i)
+      new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_d,
+        refusals: refusals[user.id].to_i, current_refusals: current[user.id].to_i)
     end
   end
 
+  # A refusal under limits since raised no longer marks the user over.
+  def self.refusal_cutoff(setting) = [ WINDOW.ago, setting.updated_at ].compact.max
+
   attr_reader :user
 
-  def initialize(user, setting: DeploymentSetting.current, runs: nil, cost: nil, refusals: nil)
+  def initialize(user, setting: DeploymentSetting.current, runs: nil, cost: nil, refusals: nil, current_refusals: nil)
     @user = user
     @setting = setting
-    @runs, @cost, @refusals = runs, cost, refusals
+    @runs, @cost, @refusals, @current_refusals = runs, cost, refusals, current_refusals
   end
 
   def check!
@@ -39,12 +44,14 @@ class UnattendedBudget
 
   def refusals = @refusals ||= @user.budget_refusals.since(WINDOW.ago).count
 
+  def current_refusals = @current_refusals ||= @user.budget_refusals.since(self.class.refusal_cutoff(@setting)).count
+
   def run_limit = @setting.unattended_runs_limit
 
   def cost_limit = @setting.unattended_cost_limit
 
   def level
-    return :over if refusals.positive? || reached?
+    return :over if current_refusals.positive? || reached?
 
     near? ? :warn : :ok
   end

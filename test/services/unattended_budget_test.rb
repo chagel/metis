@@ -131,6 +131,16 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
     end
   end
 
+  test "a refusal from before the limits were last saved stays history, not over" do
+    @user.budget_refusals.create!(created_at: 1.hour.ago)
+    DeploymentSetting.current.update!(unattended_daily_runs: 100)
+    budget = UnattendedBudget.active.find { |b| b.user == @user }
+
+    assert_equal [ 1, 0, :ok ], [ budget.refusals, budget.current_refusals, budget.level ]
+    @user.budget_refusals.create!
+    assert_equal :over, UnattendedBudget.new(@user).level
+  end
+
   test "an over-budget scheduled fire is skipped but still advances" do
     @routine.update_columns(next_run_at: 1.minute.ago)
     with_limits(runs: 0, cost: 100) do

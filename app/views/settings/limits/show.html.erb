@@ -1,6 +1,6 @@
 <% content_for :title, t('.title') %>
 <% defaults = Rails.application.config.x.agent %>
-<% over, near, refused = @budgets.count(&:reached?), @budgets.count(&:near?), @budgets.sum(&:refusals) %>
+<% over, near, refused = @budgets.count(&:reached?), @budgets.count(&:near?), @budgets.sum(&:current_refusals) %>
 
 <main class="pane">
   <header class="pane-head">
