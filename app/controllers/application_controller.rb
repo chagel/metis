@@ -8,7 +8,7 @@ class ApplicationController < ActionController::Base
   around_action :with_user_locale, if: :user_signed_in?
   around_action :with_user_timezone, if: :user_signed_in?
 
-  helper_method :current_team, :current_membership, :team_manager?,
+  helper_method :current_team, :current_membership, :team_manager?, :usage_viewer?,
                 :pending_invitation, :registration_offered?
 
   SIDEBAR_PAGE_SIZE = 30
@@ -34,6 +34,11 @@ class ApplicationController < ActionController::Base
   # require_team_admin! — used to hide write controls.
   def team_manager?
     current_membership&.manages_team? || false
+  end
+
+  # Superusers see usage across the deployment; a team admin sees their team's.
+  def usage_viewer?
+    current_user.superuser? || team_manager?
   end
 
   def require_team_admin!

@@ -1,7 +1,4 @@
 <% content_for :title, t('.title') %>
-<% totals = @report.totals %>
-<% days = @report.by_day %>
-<% peak = days.map(&:cost).max.to_f %>
 
 <main class="pane">
   <header class="pane-head">
@@ -29,11 +26,9 @@
       </nav>
 
       <section class="usage-totals">
-        <div class="usage-stat"><span class="usage-stat-label"><%= t('.col.cost') %></span><span class="usage-stat-value">$<%= format("%.2f", totals.cost) %></span></div>
-        <div class="usage-stat"><span class="usage-stat-label"><%= t('.col.turns') %></span><span class="usage-stat-value"><%= number_with_delimiter(totals.turns) %></span></div>
-        <div class="usage-stat"><span class="usage-stat-label"><%= t('.col.input') %></span><span class="usage-stat-value"><%= number_to_human(totals.input_tokens, precision: 3) %></span></div>
-        <div class="usage-stat"><span class="usage-stat-label"><%= t('.col.output') %></span><span class="usage-stat-value"><%= number_to_human(totals.output_tokens, precision: 3) %></span></div>
-        <div class="usage-stat"><span class="usage-stat-label"><%= t('.col.cache') %></span><span class="usage-stat-value"><%= number_to_human(totals.cache_read_tokens, precision: 3) %></span></div>
+        <% usage_cells(@report.totals).each do |label, value| %>
+          <div class="usage-stat"><span class="usage-stat-label"><%= label %></span><span class="usage-stat-value"><%= value %></span></div>
+        <% end %>
       </section>
       <% if (uncosted = @report.uncosted_turns).positive? %>
         <p class="form-hint"><%= t('.uncosted', count: uncosted) %></p>
@@ -44,9 +39,9 @@
           <span class="settings-card-title"><%= t('.by_day') %></span>
         </div>
         <div class="usage-days" role="img" aria-label="<%= t('.by_day') %>">
-          <% days.each do |day| %>
-            <div class="usage-day" title="<%= l(day.key, format: :short) %> · $<%= format("%.2f", day.cost) %> · <%= t('.turns_count', count: day.turns) %>">
-              <span class="usage-day-bar" style="height:<%= peak.positive? ? (day.cost / peak * 100).round(1) : 0 %>%"></span>
+          <% @report.by_day.each do |day| %>
+            <div class="usage-day" title="<%= l(day.key, format: :short) %> · <%= format_cost(day.cost) %> · <%= t('.turns_count', count: day.turns) %>">
+              <span class="usage-day-bar" style="height:<%= @report.day_share(day) %>%"></span>
             </div>
           <% end %>
         </div>
@@ -56,12 +51,12 @@
             label: ->(key) { t("settings.usage.show.sources.#{key}") } %>
       <%= render "table", title: t('.by_user'), rows: @report.by_user,
             label: ->(key) { @users[key]&.email || t("settings.usage.show.deleted") } %>
-      <% if @teams && @report.team.nil? %>
+      <% if @team_names %>
         <%= render "table", title: t('.by_team'), rows: @report.by_team,
               label: ->(key) { @team_names[key] || t("settings.usage.show.deleted") } %>
       <% end %>
       <%= render "table", title: t('.by_model'), rows: @report.by_model,
-            label: ->(key) { key.presence || t("settings.usage.show.unknown_model") } %>
+            label: ->(key) { key || t("settings.usage.show.unknown_model") } %>
     </div>
   </div>
 </main>

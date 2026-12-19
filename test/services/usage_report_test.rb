@@ -44,6 +44,15 @@ class UsageReportTest < ActiveSupport::TestCase
     assert_equal({ "routine" => 2.0, "chat" => 1.0 }, by_source)
   end
 
+  test "a workflow step counts as a workflow even when a routine started the run" do
+    routine = @team.routines.create!(user: @owner, name: "Nightly", prompt: "Go", cron: "0 9 * * *")
+    run_chat = @team.conversations.create!(user: @owner, routine: routine)
+    WorkflowRun.insert!({ conversation_id: run_chat.id, team_id: @team.id, created_at: Time.current, updated_at: Time.current })
+    turn(run_chat, cost: 3)
+
+    assert_equal [ "workflow" ], UsageReport.new(period: "24h").by_source.map(&:key)
+  end
+
   test "a team report leaves other teams out; days cover the period" do
     other = @teammate.personal_team.conversations.create!(user: @teammate)
     turn(@chat, cost: 1)
