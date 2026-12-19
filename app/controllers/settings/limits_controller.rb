@@ -15,6 +15,9 @@ class Settings::LimitsController < ApplicationController
     else
       render :show, status: :unprocessable_entity
     end
+  rescue ActiveRecord::RecordNotUnique
+    @setting = DeploymentSetting.current
+    retry
   end
 
   private
@@ -22,7 +25,6 @@ class Settings::LimitsController < ApplicationController
   def set_setting
     @setting = DeploymentSetting.current
     @budgets = UnattendedBudget.active(setting: @setting).sort_by { |budget| [ -budget.runs, -budget.cost ] }
-    @levels = @budgets.map(&:level).tally
   end
 
   def limit_params

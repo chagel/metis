@@ -102,7 +102,7 @@ class Routine < ApplicationRecord
     update!(last_run_at: Time.current)
     conversation
   rescue UnattendedBudget::Exceeded
-    BudgetRefusal.record!(user)
+    user.budget_refusals.create!
     raise
   end
 

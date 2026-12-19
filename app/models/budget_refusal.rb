@@ -5,10 +5,6 @@ class BudgetRefusal < ApplicationRecord
   belongs_to :user
 
   scope :since, ->(time) { where(created_at: time..) }
-  scope :expired, -> { where(created_at: ...RETENTION.ago) }
 
-  def self.record!(user)
-    user.budget_refusals.create!
-    user.budget_refusals.expired.delete_all
-  end
+  def self.prune! = where(created_at: ...RETENTION.ago).delete_all
 end

@@ -59,4 +59,45 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".flash.alert", /at their daily limit/
   end
+
+  test "overlapping first saves share one row" do
+    sign_in @superuser
+    stale = DeploymentSetting.current
+    DeploymentSetting.current.update!(unattended_daily_cost: 5)
+    lookups = [ stale ]
+    original = DeploymentSetting.method(:current)
+    DeploymentSetting.define_singleton_method(:current) { lookups.shift || original.call }
+
+    patch limits_path, params: { deployment_setting: { unattended_daily_runs: 200 } }
+
+    assert_redirected_to limits_path
+    assert_equal [ [ 200, 5 ] ], DeploymentSetting.pluck(:unattended_daily_runs, :unattended_daily_cost)
+  ensure
+    DeploymentSetting.define_singleton_method(:current, original) if original
+  end
+
+  test "after a cap is raised, past refusals aren't shown as a current block" do
+    DeploymentSetting.current.update!(unattended_daily_runs: 100)
+    @routine.fire!
+    @member.budget_refusals.create!
+
+    sign_in @member
+    get routines_path
+    assert_select ".flash.alert", /1 of 100 runs.*1 fire was refused/m
+    assert_select ".flash.alert", text: /at their daily limit/, count: 0
+    sign_out @member
+
+    sign_in @superuser
+    get limits_path
+    assert_select ".flash.alert", /\A\s*1 fire refused\s*\z/
+  end
+
+  test "a zero cap says runs are off rather than waiting on the window" do
+    DeploymentSetting.current.update!(unattended_daily_runs: 0)
+    sign_in @member
+    get routines_path
+
+    assert_select ".flash.alert", /turned off/
+    assert_select ".flash.alert", text: /older runs/, count: 0
+  end
 end

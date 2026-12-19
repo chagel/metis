@@ -52,14 +52,32 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
     end
   end
 
-  test "a refused fire is recorded, and old refusals are pruned" do
-    stale = @user.budget_refusals.create!(created_at: 31.days.ago)
+  test "a refused fire is recorded" do
     with_limits(runs: 100, cost: 0) do
       assert_raises(UnattendedBudget::Exceeded) { @routine.fire! }
     end
 
     assert_equal 1, @user.budget_refusals.count
+  end
+
+  test "prune! drops refusals past retention without a new one" do
+    stale = @user.budget_refusals.create!(created_at: 31.days.ago)
+    recent = @user.budget_refusals.create!(created_at: 29.days.ago)
+    BudgetRefusal.prune!
+
     assert_not BudgetRefusal.exists?(stale.id)
+    assert BudgetRefusal.exists?(recent.id)
+  end
+
+  test "spend at exactly 80% warns, for a saved limit and the env default" do
+    @routine.fire!.messages.where(role: :assistant).update_all(cost: 0.08)
+    with_limits(runs: 100, cost: 0.1) do
+      assert_equal :warn, UnattendedBudget.new(@user).level
+      assert_equal :warn, UnattendedBudget.active.find { |budget| budget.user == @user }.level
+    end
+
+    DeploymentSetting.current.update!(unattended_daily_runs: 100, unattended_daily_cost: "0.10")
+    assert_equal :warn, UnattendedBudget.new(@user).level
   end
 
   test "active budgets match per-user counts, from grouped queries" do

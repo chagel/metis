@@ -5,7 +5,7 @@ class UnattendedBudget
   class Exceeded < StandardError; end
 
   WINDOW = 24.hours
-  WARN_AT = 0.8
+  WARN_AT = BigDecimal("0.8")
 
   # One budget per user with a routine run or a refused fire in the window,
   # from three grouped queries.
@@ -16,7 +16,7 @@ class UnattendedBudget
     cost = Message.assistant.joins(:conversation).merge(recent).group("conversations.user_id").sum(:cost)
     refusals = BudgetRefusal.since(since).group(:user_id).count
     User.where(id: runs.keys | refusals.keys).map do |user|
-      new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_f, refusals: refusals[user.id].to_i)
+      new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_d, refusals: refusals[user.id].to_i)
     end
   end
 
@@ -35,7 +35,7 @@ class UnattendedBudget
 
   def runs = @runs ||= recent.count
 
-  def cost = @cost ||= Message.assistant.where(conversation: recent).sum(:cost).to_f
+  def cost = @cost ||= Message.assistant.where(conversation: recent).sum(:cost)
 
   def refusals = @refusals ||= @user.budget_refusals.since(WINDOW.ago).count
 
@@ -44,11 +44,16 @@ class UnattendedBudget
   def cost_limit = @setting.unattended_cost_limit
 
   def level
-    return :over if refusals.positive? || runs_reached? || cost_reached?
-    return :warn if runs >= run_limit * WARN_AT || cost >= cost_limit * WARN_AT
+    return :over if refusals.positive? || reached?
 
-    :ok
+    near? ? :warn : :ok
   end
+
+  def reached? = runs_reached? || cost_reached?
+
+  def near? = !reached? && (runs >= run_limit * WARN_AT || cost >= cost_limit * WARN_AT)
+
+  def disabled? = run_limit.zero? || cost_limit.zero?
 
   private
 

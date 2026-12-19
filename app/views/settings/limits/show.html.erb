@@ -1,6 +1,6 @@
 <% content_for :title, t('.title') %>
 <% defaults = Rails.application.config.x.agent %>
-<% over, near, refused = @levels[:over].to_i, @levels[:warn].to_i, @budgets.sum(&:refusals) %>
+<% over, near, refused = @budgets.count(&:reached?), @budgets.count(&:near?), @budgets.sum(&:refusals) %>
 
 <main class="pane">
   <header class="pane-head">
@@ -9,8 +9,8 @@
 
   <div class="pane-body">
     <div class="pane-inner">
-      <% if over.positive? || near.positive? %>
-        <div class="flash <%= over.positive? ? 'alert' : 'warn' %>" role="status">
+      <% if [ over, near, refused ].any?(&:positive?) %>
+        <div class="flash <%= over.positive? || refused.positive? ? 'alert' : 'warn' %>" role="status">
           <%= [ (t('.banner.over', count: over) if over.positive?),
                 (t('.banner.near', count: near) if near.positive?),
                 (t('.banner.refused', count: refused) if refused.positive?) ].compact.join(" · ") %>

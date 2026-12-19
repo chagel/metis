@@ -16,6 +16,10 @@ en:
       budget:
         warn: "Your routines have used %{runs} of %{run_limit} runs and %{cost} of %{cost_limit} in the last 24 hours."
         over: "Your routines are at their daily limit: %{runs} of %{run_limit} runs, %{cost} of %{cost_limit}. Fires are refused until older runs leave the 24-hour window."
+        disabled: "Routine runs are turned off: the daily limit is %{run_limit} runs and %{cost_limit}. Fires are refused until a superuser raises it."
+        refused:
+          one: "1 fire was refused in the last 24 hours."
+          other: "%{count} fires were refused in the last 24 hours."
     routine:
       disabled: "Paused"
       event: "On %{type}"

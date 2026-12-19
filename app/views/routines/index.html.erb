@@ -11,8 +11,10 @@
     <div class="pane-inner">
       <% if @budget && @budget.level != :ok %>
         <div class="flash <%= @budget.level == :over ? 'alert' : 'warn' %>" role="status">
-          <%= t(".budget.#{@budget.level}", runs: @budget.runs, run_limit: @budget.run_limit,
+          <% usage = @budget.disabled? ? "disabled" : @budget.reached? ? "over" : "warn" %>
+          <%= t(".budget.#{usage}", runs: @budget.runs, run_limit: @budget.run_limit,
                 cost: format_cost(@budget.cost), cost_limit: format_cost(@budget.cost_limit)) %>
+          <%= t(".budget.refused", count: @budget.refusals) if @budget.refusals.positive? %>
         </div>
       <% end %>
       <% unless current_team.personal? %>
