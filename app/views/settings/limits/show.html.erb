@@ -1,0 +1,83 @@
+<% content_for :title, t('.title') %>
+<% defaults = Rails.application.config.x.agent %>
+<% over, near, refused = @levels[:over].to_i, @levels[:warn].to_i, @budgets.sum(&:refusals) %>
+
+<main class="pane">
+  <header class="pane-head">
+    <h1 class="pane-title"><%= t('.heading') %></h1>
+  </header>
+
+  <div class="pane-body">
+    <div class="pane-inner">
+      <% if over.positive? || near.positive? %>
+        <div class="flash <%= over.positive? ? 'alert' : 'warn' %>" role="status">
+          <%= [ (t('.banner.over', count: over) if over.positive?),
+                (t('.banner.near', count: near) if near.positive?),
+                (t('.banner.refused', count: refused) if refused.positive?) ].compact.join(" · ") %>
+        </div>
+      <% end %>
+
+      <%= form_with model: @setting, url: limits_path, method: :patch do |form| %>
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <span class="settings-card-title"><%= t('.caps_title') %></span>
+          </div>
+          <p class="settings-card-sub"><%= t('.caps_sub') %></p>
+
+          <% if @setting.errors.any? %>
+            <div class="form-flash form-flash-err">
+              <ul><% @setting.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %></ul>
+            </div>
+          <% end %>
+
+          <div class="form-row">
+            <%= form.label :unattended_daily_runs, t('.runs_label') %>
+            <%= form.number_field :unattended_daily_runs, min: 0, step: 1, placeholder: defaults.unattended_daily_runs %>
+            <p class="form-hint"><%= t('.runs_hint', value: defaults.unattended_daily_runs) %></p>
+          </div>
+          <div class="form-row">
+            <%= form.label :unattended_daily_cost, t('.cost_label') %>
+            <%= form.number_field :unattended_daily_cost, min: 0, step: 0.01, placeholder: format("%.2f", defaults.unattended_daily_cost) %>
+            <p class="form-hint"><%= t('.cost_hint', value: format("%.2f", defaults.unattended_daily_cost)) %></p>
+          </div>
+          <div class="form-actions">
+            <%= form.submit t('.save'), class: "btn btn-primary" %>
+          </div>
+        </section>
+      <% end %>
+
+      <section class="settings-card">
+        <div class="settings-card-head">
+          <span class="settings-card-title"><%= t('.usage_title') %></span>
+          <span class="settings-card-count"><%= @budgets.size %></span>
+        </div>
+        <p class="settings-card-sub"><%= t('.usage_sub') %></p>
+
+        <% if @budgets.any? %>
+          <table class="limits-table">
+            <thead>
+              <tr>
+                <th><%= t('.col.user') %></th>
+                <th><%= t('.col.runs') %></th>
+                <th><%= t('.col.cost') %></th>
+                <th><%= t('.col.refused') %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @budgets.each do |budget| %>
+                <tr class="limits-row limits-row--<%= budget.level %>">
+                  <td><%= budget.user.email %></td>
+                  <td><%= budget.runs %> / <%= budget.run_limit %></td>
+                  <td><%= format_cost(budget.cost) %> / <%= format_cost(budget.cost_limit) %></td>
+                  <td><%= budget.refusals %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p class="form-hint"><%= t('.usage_empty') %></p>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</main>

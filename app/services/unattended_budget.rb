@@ -1,29 +1,60 @@
 # Daily limits on one user's unattended work (routine fires), over a rolling
 # 24 hours. A fire past either limit is refused before its conversation
-# exists. See docs/unattended-runs.md.
+# exists. Limits come from DeploymentSetting. See docs/unattended-runs.md.
 class UnattendedBudget
   class Exceeded < StandardError; end
 
   WINDOW = 24.hours
+  WARN_AT = 0.8
 
-  def initialize(user)
+  # One budget per user with a routine run or a refused fire in the window,
+  # from three grouped queries.
+  def self.active(setting: DeploymentSetting.current)
+    since = WINDOW.ago
+    recent = Conversation.routines.where(created_at: since..)
+    runs = recent.group(:user_id).count
+    cost = Message.assistant.joins(:conversation).merge(recent).group("conversations.user_id").sum(:cost)
+    refusals = BudgetRefusal.since(since).group(:user_id).count
+    User.where(id: runs.keys | refusals.keys).map do |user|
+      new(user, setting: setting, runs: runs[user.id].to_i, cost: cost[user.id].to_f, refusals: refusals[user.id].to_i)
+    end
+  end
+
+  attr_reader :user
+
+  def initialize(user, setting: DeploymentSetting.current, runs: nil, cost: nil, refusals: nil)
     @user = user
+    @setting = setting
+    @runs, @cost, @refusals = runs, cost, refusals
   end
 
   def check!
-    raise Exceeded, I18n.t("unattended_budget.runs", limit: run_limit) if runs >= run_limit
-    raise Exceeded, I18n.t("unattended_budget.cost", limit: format("%.2f", cost_limit)) if cost >= cost_limit
+    raise Exceeded, I18n.t("unattended_budget.runs", limit: run_limit) if runs_reached?
+    raise Exceeded, I18n.t("unattended_budget.cost", limit: format("%.2f", cost_limit)) if cost_reached?
+  end
+
+  def runs = @runs ||= recent.count
+
+  def cost = @cost ||= Message.assistant.where(conversation: recent).sum(:cost).to_f
+
+  def refusals = @refusals ||= @user.budget_refusals.since(WINDOW.ago).count
+
+  def run_limit = @setting.unattended_runs_limit
+
+  def cost_limit = @setting.unattended_cost_limit
+
+  def level
+    return :over if refusals.positive? || runs_reached? || cost_reached?
+    return :warn if runs >= run_limit * WARN_AT || cost >= cost_limit * WARN_AT
+
+    :ok
   end
 
   private
 
-  def runs = recent.count
+  def runs_reached? = runs >= run_limit
 
-  def cost = Message.assistant.where(conversation: recent).sum(:cost).to_f
+  def cost_reached? = cost >= cost_limit
 
   def recent = @user.conversations.routines.where(created_at: WINDOW.ago..)
-
-  def run_limit = Rails.application.config.x.agent.unattended_daily_runs
-
-  def cost_limit = Rails.application.config.x.agent.unattended_daily_cost
 end

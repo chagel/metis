@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000150) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -70,6 +70,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_050000) do
     t.index ["team_id", "user_id", "kind"], name: "index_autonomies_on_team_id_and_user_id_and_kind", unique: true
     t.index ["team_id"], name: "index_autonomies_on_team_id"
     t.index ["user_id"], name: "index_autonomies_on_user_id"
+  end
+
+  create_table "budget_refusals", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "created_at"], name: "index_budget_refusals_on_user_id_and_created_at"
   end
 
   create_table "connector_credentials", force: :cascade do |t|
@@ -132,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_050000) do
     t.index ["starred_at"], name: "index_conversations_on_starred_at"
     t.index ["team_id"], name: "index_conversations_on_team_id"
     t.index ["title"], name: "index_conversations_on_title_trigram", opclass: :gin_trgm_ops, using: :gin
+    t.index ["user_id", "created_at"], name: "index_conversations_routine_runs_on_user_and_created_at", where: "(routine_id IS NOT NULL)"
     t.index ["user_id"], name: "index_conversations_on_user_id"
   end
 
@@ -160,6 +167,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_050000) do
     t.index ["team_id"], name: "index_decisions_on_team_id"
     t.index ["undo_until"], name: "index_decisions_on_undo_until", where: "(outcome IS NULL)"
     t.index ["user_id"], name: "index_decisions_on_user_id"
+  end
+
+  create_table "deployment_settings", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.decimal "unattended_daily_cost", precision: 10, scale: 2
+    t.integer "unattended_daily_runs"
+    t.datetime "updated_at", null: false
   end
 
   create_table "directions", force: :cascade do |t|
@@ -537,6 +551,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_050000) do
   add_foreign_key "artifact_shares", "users", column: "created_by_id"
   add_foreign_key "autonomies", "teams", on_delete: :cascade
   add_foreign_key "autonomies", "users", on_delete: :cascade
+  add_foreign_key "budget_refusals", "users"
   add_foreign_key "connector_credentials", "connectors"
   add_foreign_key "connector_credentials", "users"
   add_foreign_key "connectors", "teams"

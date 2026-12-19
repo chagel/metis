@@ -41,6 +41,56 @@ class UnattendedBudgetTest < ActiveSupport::TestCase
     end
   end
 
+  test "the deployment setting overrides the env default, live" do
+    with_limits(runs: 100, cost: 100) do
+      DeploymentSetting.current.update!(unattended_daily_runs: 1)
+      @routine.fire!
+      assert_raises(UnattendedBudget::Exceeded) { @routine.fire! }
+
+      DeploymentSetting.current.update!(unattended_daily_runs: nil)
+      assert_nothing_raised { UnattendedBudget.new(@user).check! }
+    end
+  end
+
+  test "a refused fire is recorded, and old refusals are pruned" do
+    stale = @user.budget_refusals.create!(created_at: 31.days.ago)
+    with_limits(runs: 100, cost: 0) do
+      assert_raises(UnattendedBudget::Exceeded) { @routine.fire! }
+    end
+
+    assert_equal 1, @user.budget_refusals.count
+    assert_not BudgetRefusal.exists?(stale.id)
+  end
+
+  test "active budgets match per-user counts, from grouped queries" do
+    with_limits(runs: 100, cost: 100) do
+      @routine.fire!.messages.where(role: :assistant).update_all(cost: 0.75)
+      idle = User.create!(email: "idle-#{SecureRandom.hex(4)}@example.com", password: "password123")
+      idle.budget_refusals.create!
+
+      budgets = UnattendedBudget.active.index_by(&:user)
+      assert_equal [ 1, 0.75, 0 ], [ budgets[@user].runs, budgets[@user].cost, budgets[@user].refusals ]
+      assert_equal [ 0, 1 ], [ budgets[idle].runs, budgets[idle].refusals ]
+    end
+  end
+
+  test "level warns from 80% and is over at a limit or after a refusal" do
+    with_limits(runs: 5, cost: 100) do
+      3.times { @routine.fire! }
+      assert_equal :ok, UnattendedBudget.new(@user).level
+      @routine.fire!
+      assert_equal :warn, UnattendedBudget.new(@user).level
+      @routine.fire!
+      assert_equal :over, UnattendedBudget.new(@user).level
+    end
+
+    with_limits(runs: 100, cost: 100) do
+      assert_equal :ok, UnattendedBudget.new(@user).level
+      @user.budget_refusals.create!
+      assert_equal :over, UnattendedBudget.new(@user).level
+    end
+  end
+
   test "an over-budget scheduled fire is skipped but still advances" do
     @routine.update_columns(next_run_at: 1.minute.ago)
     with_limits(runs: 0, cost: 100) do
