@@ -288,6 +288,7 @@
         title: "用量"
         heading: "用量"
         all_teams: "所有团队"
+        personal_excluded: "队友的个人对话是私密的，不计入此报表。"
         periods:
           24h: "24 小时"
           7d: "7 天"

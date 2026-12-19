@@ -1,5 +1,6 @@
 # Spend and tokens by day, user, team, model and source. A superuser sees the
-# whole deployment or one team; a team admin sees their own team.
+# whole deployment or one team; a team admin sees their own team, without
+# teammates' personal conversations.
 class Settings::UsageController < ApplicationController
   layout "settings"
 
@@ -7,7 +8,7 @@ class Settings::UsageController < ApplicationController
 
   def show
     @teams = Team.order(:name) if current_user.superuser?
-    @report = UsageReport.new(period: params[:period], team: report_team)
+    @report = UsageReport.new(period: params[:period], team: report_team, viewer: (current_user unless current_user.superuser?))
     @users = User.where(id: @report.by_user.map(&:key)).index_by(&:id)
     @team_names = Team.where(id: @report.by_team.map(&:key)).pluck(:id, :name).to_h if @teams && @report.team.nil?
   end

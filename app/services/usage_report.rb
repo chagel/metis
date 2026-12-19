@@ -1,6 +1,7 @@
 # Spend and tokens over a period, from the usage each finished turn stores on
 # its assistant Message. A turn counts against whoever sent the message that
-# started it, else the conversation's owner (routines, workflow steps).
+# started it, else the conversation's owner (routines, workflow steps). With a
+# viewer, only conversations that user can open count (docs/tenancy.md).
 class UsageReport
   PERIODS = { "24h" => 24.hours, "7d" => 7.days, "30d" => 30.days }.freeze
 
@@ -21,9 +22,10 @@ class UsageReport
 
   attr_reader :period, :team
 
-  def initialize(period:, team: nil)
+  def initialize(period:, team: nil, viewer: nil)
     @period = PERIODS.key?(period) ? period : "7d"
     @team = team
+    @viewer = viewer
   end
 
   def since = PERIODS.fetch(period).ago
@@ -67,8 +69,12 @@ class UsageReport
     Row.new(key, cost.to_f, *counts.map(&:to_i))
   end
 
+  # A fork's copied history keeps its original created_at, so it predates the fork.
   def turns
-    scope = Message.settled.where(created_at: since..).joins(:conversation)
-    team ? scope.where(conversations: { team_id: team.id }) : scope
+    scope = Message.settled.where.not(kind: :local_report).where(created_at: since..)
+      .joins(:conversation).where("messages.created_at >= conversations.created_at")
+    scope = scope.merge(Conversation.for_team(team)) if team
+    scope = scope.merge(Conversation.accessible_to(@viewer)) if @viewer
+    scope
   end
 end

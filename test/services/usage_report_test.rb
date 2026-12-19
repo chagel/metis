@@ -63,4 +63,50 @@ class UsageReportTest < ActiveSupport::TestCase
     assert_equal 8, report.by_day.size
     assert_in_delta 1.0, report.by_day.last.cost
   end
+
+  test "a viewer's report leaves out teammates' personal conversations" do
+    @team.memberships.create!(user: @teammate, role: :member)
+    turn(@chat, cost: 1)
+    turn(@team.conversations.create!(user: @teammate), cost: 5, model: "private-model")
+    turn(@team.conversations.create!(user: @teammate, visibility: :team), cost: 2)
+
+    report = UsageReport.new(period: "7d", team: @team, viewer: @owner)
+    assert_in_delta 3.0, report.totals.cost
+    assert_in_delta 3.0, report.by_day.last.cost
+    assert_equal({ @teammate.id => 2.0, @owner.id => 1.0 }, report.by_user.to_h { |row| [ row.key, row.cost ] })
+    assert_equal [ "claude-opus" ], report.by_model.map(&:key)
+    assert_in_delta 8.0, UsageReport.new(period: "7d", team: @team).totals.cost
+  end
+
+  test "a fork's copied history is not counted again, its own turns are" do
+    source = turn(@chat, cost: 1)
+    fork = Agent::ConversationForker.new(source, by: @owner).call
+
+    report = UsageReport.new(period: "7d")
+    assert_equal 1, report.totals.turns
+    assert_equal 0, report.uncosted_turns
+
+    turn(fork, cost: 2)
+    @chat.destroy!
+    report = UsageReport.new(period: "7d")
+    assert_equal 1, report.totals.turns
+    assert_in_delta 2.0, report.totals.cost
+  end
+
+  test "deleting a routine keeps its past turns under routines" do
+    routine = @team.routines.create!(user: @owner, name: "Nightly", prompt: "Go", cron: "0 9 * * *")
+    turn(routine.fire!.tap { |chat| chat.messages.inflight.destroy_all }, cost: 2)
+    routine.destroy!
+
+    assert_equal [ "routine" ], UsageReport.new(period: "24h").by_source.map(&:key)
+  end
+
+  test "a delegated step's report line is not a turn" do
+    turn(@chat, cost: 1)
+    @chat.messages.create!(role: :assistant, content: "Done", streaming_status: :done, kind: :local_report)
+
+    report = UsageReport.new(period: "24h")
+    assert_equal 1, report.totals.turns
+    assert_equal 0, report.uncosted_turns
+  end
 end

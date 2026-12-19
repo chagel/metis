@@ -316,6 +316,7 @@ en:
         title: "Usage"
         heading: "Usage"
         all_teams: "All teams"
+        personal_excluded: "Teammates' personal chats are private and not included."
         periods:
           24h: "24 hours"
           7d: "7 days"

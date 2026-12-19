@@ -34,6 +34,24 @@ class Settings::UsageControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#team_id", false
   end
 
+  test "a team admin's report leaves out a teammate's personal chat; a superuser's doesn't" do
+    chat = @team.conversations.create!(user: @member)
+    chat.messages.create!(role: :assistant, content: "ok", cost: 4, model_key: "private-model", streaming_status: :done)
+
+    sign_in @owner
+    post switch_team_path(@team)
+    get usage_path
+    assert_select ".usage-stat-value", "$1.25"
+    assert_select "td", text: @member.email, count: 0
+    assert_select "td", text: "private-model", count: 0
+    assert_select ".form-hint", I18n.t("settings.usage.show.personal_excluded")
+
+    sign_in @superuser
+    get usage_path(team_id: @team.id)
+    assert_select ".usage-stat-value", "$5.25"
+    assert_select ".form-hint", text: I18n.t("settings.usage.show.personal_excluded"), count: 0
+  end
+
   test "a plain member of a shared team is turned away" do
     sign_in @member
     post switch_team_path(@team)

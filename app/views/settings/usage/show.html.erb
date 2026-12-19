@@ -25,6 +25,10 @@
         <% end %>
       </nav>
 
+      <% unless @teams || current_team.personal? %>
+        <p class="form-hint"><%= t('.personal_excluded') %></p>
+      <% end %>
+
       <section class="usage-totals">
         <% usage_cells(@report.totals).each do |label, value| %>
           <div class="usage-stat"><span class="usage-stat-label"><%= label %></span><span class="usage-stat-value"><%= value %></span></div>
