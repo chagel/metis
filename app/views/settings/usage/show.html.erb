@@ -1,0 +1,62 @@
+<% content_for :title, t('.title') %>
+
+<main class="pane">
+  <header class="pane-head">
+    <h1 class="pane-title"><%= t('.heading') %></h1>
+  </header>
+
+  <div class="pane-body">
+    <div class="pane-inner">
+      <nav class="routine-tabs usage-filters">
+        <% UsageReport::PERIODS.each_key do |period| %>
+          <%= link_to usage_path(period: period, team_id: params[:team_id]),
+                class: "board-chip#{' is-on' if @report.period == period}" do %>
+            <%= t(".periods.#{period}") %>
+          <% end %>
+        <% end %>
+        <% if @teams %>
+          <%= form_with url: usage_path, method: :get, data: { controller: "auto-submit" } do %>
+            <%= hidden_field_tag :period, @report.period %>
+            <%= select_tag :team_id, options_from_collection_for_select(@teams, :id, :name, params[:team_id]),
+                  include_blank: t('.all_teams'), class: "team-input", data: { action: "change->auto-submit#submit" } %>
+          <% end %>
+        <% else %>
+          <span class="usage-scope"><%= current_team.name %></span>
+        <% end %>
+      </nav>
+
+      <section class="usage-totals">
+        <% usage_cells(@report.totals).each do |label, value| %>
+          <div class="usage-stat"><span class="usage-stat-label"><%= label %></span><span class="usage-stat-value"><%= value %></span></div>
+        <% end %>
+      </section>
+      <% if (uncosted = @report.uncosted_turns).positive? %>
+        <p class="form-hint"><%= t('.uncosted', count: uncosted) %></p>
+      <% end %>
+
+      <section class="settings-card">
+        <div class="settings-card-head">
+          <span class="settings-card-title"><%= t('.by_day') %></span>
+        </div>
+        <div class="usage-days" role="img" aria-label="<%= t('.by_day') %>">
+          <% @report.by_day.each do |day| %>
+            <div class="usage-day" title="<%= l(day.key, format: :short) %> · <%= format_cost(day.cost) %> · <%= t('.turns_count', count: day.turns) %>">
+              <span class="usage-day-bar" style="height:<%= @report.day_share(day) %>%"></span>
+            </div>
+          <% end %>
+        </div>
+      </section>
+
+      <%= render "table", title: t('.by_source'), rows: @report.by_source,
+            label: ->(key) { t("settings.usage.show.sources.#{key}") } %>
+      <%= render "table", title: t('.by_user'), rows: @report.by_user,
+            label: ->(key) { @users[key]&.email || t("settings.usage.show.deleted") } %>
+      <% if @team_names %>
+        <%= render "table", title: t('.by_team'), rows: @report.by_team,
+              label: ->(key) { @team_names[key] || t("settings.usage.show.deleted") } %>
+      <% end %>
+      <%= render "table", title: t('.by_model'), rows: @report.by_model,
+            label: ->(key) { key || t("settings.usage.show.unknown_model") } %>
+    </div>
+  </div>
+</main>

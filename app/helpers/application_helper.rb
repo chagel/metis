@@ -137,10 +137,11 @@ module ApplicationHelper
     parts.join(" · ")
   end
 
-  # Abbreviate a token count: 1530 -> "1.5k", 940 -> "940".
+  # Abbreviate a token count: 1530 -> "1.5k", 940 -> "940", 2_340_000 -> "2.3M".
   def format_tokens(count)
     count = count.to_i
     return count.to_s if count < 1000
+    return format("%gM", (count / 100_000.0).round / 10.0) if count >= 1_000_000
 
     format("%gk", (count / 100.0).round / 10.0)
   end

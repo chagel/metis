@@ -113,6 +113,16 @@
         <span><%= t('.limits') %></span>
       <% end %>
     <% end %>
+    <% if usage_viewer? %>
+      <%= link_to usage_path,
+            class: "nav-item#{' on' if controller_name == 'usage'}" do %>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/>
+        </svg>
+        <span><%= t('.usage') %></span>
+      <% end %>
+    <% end %>
     <%= link_to developer_path,
           class: "nav-item#{' on' if controller_name == 'developer'}" do %>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"

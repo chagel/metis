@@ -1,0 +1,25 @@
+<section class="settings-card">
+  <div class="settings-card-head">
+    <span class="settings-card-title"><%= title %></span>
+  </div>
+  <% if rows.any? %>
+    <table class="limits-table">
+      <thead>
+        <tr>
+          <th></th>
+          <% usage_cells(rows.first).each do |label, _| %><th><%= label %></th><% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr>
+            <td><%= label.call(row.key) %></td>
+            <% usage_cells(row).each do |_, value| %><td><%= value %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="form-hint"><%= t('settings.usage.show.empty') %></p>
+  <% end %>
+</section>
