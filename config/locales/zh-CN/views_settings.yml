@@ -301,8 +301,6 @@
           cache: "缓存读取 token"
         uncosted:
           other: "%{count} 个轮次没有费用数据（出错、取消，或 pi 未定价的提供商），花费可能偏低。"
-        turns_count:
-          other: "%{count} 个轮次"
         by_day: "每日花费"
         by_source: "按来源"
         by_user: "按用户"

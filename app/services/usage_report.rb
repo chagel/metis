@@ -20,15 +20,14 @@ class UsageReport
     ) starter ON true
   SQL
 
-  attr_reader :period, :team
+  attr_reader :period, :team, :since
 
   def initialize(period:, team: nil, viewer: nil)
     @period = PERIODS.key?(period) ? period : "7d"
+    @since = PERIODS.fetch(@period).ago
     @team = team
     @viewer = viewer
   end
-
-  def since = PERIODS.fetch(period).ago
 
   def totals = @totals ||= row(nil, turns.pick(*SUMS))
 

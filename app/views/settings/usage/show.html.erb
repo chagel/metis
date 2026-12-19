@@ -44,7 +44,7 @@
         </div>
         <div class="usage-days" role="img" aria-label="<%= t('.by_day') %>">
           <% @report.by_day.each do |day| %>
-            <div class="usage-day" title="<%= l(day.key, format: :short) %> · <%= format_cost(day.cost) %> · <%= t('.turns_count', count: day.turns) %>">
+            <div class="usage-day" title="<%= usage_day_title(day) %>">
               <span class="usage-day-bar" style="height:<%= @report.day_share(day) %>%"></span>
             </div>
           <% end %>

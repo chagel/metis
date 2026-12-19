@@ -330,9 +330,6 @@ en:
         uncosted:
           one: "1 turn has no cost data (errored, canceled, or a provider pi doesn't price); spend may be understated."
           other: "%{count} turns have no cost data (errored, canceled, or a provider pi doesn't price); spend may be understated."
-        turns_count:
-          one: "1 turn"
-          other: "%{count} turns"
         by_day: "Spend by day"
         by_source: "By source"
         by_user: "By user"

@@ -34,6 +34,19 @@ class Settings::UsageControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#team_id", false
   end
 
+  test "each day shows its tokens, even without a cost" do
+    @team.conversations.create!(user: @owner).messages.create!(
+      role: :assistant, content: "ok", input_tokens: 1530, output_tokens: 940, cache_read_tokens: 272_000, streaming_status: :done
+    )
+    sign_in @superuser
+    get usage_path
+
+    title = css_select(".usage-day").last["title"]
+    assert_includes title, "Input tokens: 1.5k"
+    assert_includes title, "Output tokens: 940"
+    assert_includes title, "Cache-read tokens: 272k"
+  end
+
   test "a team admin's report leaves out a teammate's personal chat; a superuser's doesn't" do
     chat = @team.conversations.create!(user: @member)
     chat.messages.create!(role: :assistant, content: "ok", cost: 4, model_key: "private-model", streaming_status: :done)

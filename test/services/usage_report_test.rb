@@ -64,6 +64,16 @@ class UsageReportTest < ActiveSupport::TestCase
     assert_in_delta 1.0, report.by_day.last.cost
   end
 
+  test "every section of a report shares one cutoff" do
+    turn(@chat, cost: 1, at: 1.minute.from_now)
+    report = UsageReport.new(period: "24h")
+
+    travel 25.hours do
+      assert_equal 1, report.totals.turns
+      assert_equal [ @owner.id ], report.by_user.map(&:key)
+    end
+  end
+
   test "a viewer's report leaves out teammates' personal conversations" do
     @team.memberships.create!(user: @teammate, role: :member)
     turn(@chat, cost: 1)

@@ -7,4 +7,8 @@ module UsageHelper
       cache: format_tokens(row.cache_read_tokens)
     }.map { |key, value| [ t("settings.usage.show.col.#{key}"), value ] }
   end
+
+  def usage_day_title(day)
+    [ l(day.key, format: :short), *usage_cells(day).map { |label, value| "#{label}: #{value}" } ].join(" · ")
+  end
 end
