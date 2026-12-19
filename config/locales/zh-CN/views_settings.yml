@@ -186,7 +186,6 @@
       workflows: "工作流"
       routines: "例程"
       models: "模型"
-      limits: "限额"
       usage: "用量"
       developer: "开发者"
       memory: "记忆"
@@ -313,18 +312,15 @@
         deleted: "已删除"
         unknown_model: "未知模型"
         empty: "此期间没有轮次。"
-    limits:
-      show:
-        title: "限额"
-        heading: "限额"
-        caps_title: "无人值守运行"
+      limits:
+        caps_title: "无人值守运行限额"
         caps_sub: "每位用户的例程运行在滚动 24 小时内受限。修改对下一次触发生效，无需部署。"
         runs_label: "每位用户每 24 小时运行次数"
         runs_hint: "留空则使用部署默认值（%{value}）。"
         cost_label: "每位用户每 24 小时花费（美元）"
         cost_hint: "留空则使用部署默认值（$%{value}）。"
         save: "保存限额"
-        usage_title: "过去 24 小时"
+        usage_title: "过去 24 小时的无人值守运行"
         usage_sub: "有例程运行或被拒绝触发的用户。达到限额 80% 显示琥珀色；达到限额或有拒绝时显示红色。"
         usage_empty: "过去 24 小时内没有例程运行。"
         col:
@@ -332,13 +328,13 @@
           runs: "运行"
           cost: "花费"
           refused: "被拒绝"
-        banner:
-          over:
-            other: "%{count} 位用户已达限额"
-          near:
-            other: "%{count} 位用户接近限额"
-          refused:
-            other: "%{count} 次触发被拒绝"
+      limits_banner:
+        over:
+          other: "%{count} 位用户已达限额"
+        near:
+          other: "%{count} 位用户接近限额"
+        refused:
+          other: "%{count} 次触发被拒绝"
     accounts:
       show:
         title: "账户"

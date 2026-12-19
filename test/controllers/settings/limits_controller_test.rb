@@ -9,10 +9,12 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     @routine = @member.personal_team.routines.create!(user: @member, name: "Nightly", prompt: "Go", cron: "0 9 * * *")
   end
 
-  test "a member can't open or change the limits" do
+  test "a member can't see or change the limits" do
     sign_in @member
-    get limits_path
-    assert_redirected_to models_path
+    get usage_path
+    assert_response :success
+    assert_select "form[action='#{limits_path}']", false
+    assert_select ".limits-row", false
 
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: 999 } }
     assert_redirected_to models_path
@@ -23,7 +25,7 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     sign_in @superuser
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: 200, unattended_daily_cost: "40.5" } }
 
-    assert_redirected_to limits_path
+    assert_redirected_to usage_path
     assert_equal 200, DeploymentSetting.current.unattended_runs_limit
     assert_in_delta 40.5, DeploymentSetting.current.unattended_cost_limit
   end
@@ -34,7 +36,9 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Rails.application.config.x.agent.unattended_daily_runs, DeploymentSetting.current.unattended_runs_limit
 
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: -1 } }
-    assert_response :unprocessable_entity
+    assert_redirected_to usage_path
+    assert_match(/must be in/, flash[:alert])
+    assert_nil DeploymentSetting.current.unattended_daily_runs
   end
 
   test "the page lists users near a limit and warns" do
@@ -43,7 +47,7 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     @member.budget_refusals.create!
 
     sign_in @superuser
-    get limits_path
+    get usage_path
 
     assert_response :success
     assert_select ".flash.alert", /1 user at a limit · 1 fire refused/
@@ -70,7 +74,7 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
 
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: 200 } }
 
-    assert_redirected_to limits_path
+    assert_redirected_to usage_path
     assert_equal [ [ 200, 5 ] ], DeploymentSetting.pluck(:unattended_daily_runs, :unattended_daily_cost)
   ensure
     DeploymentSetting.define_singleton_method(:current, original) if original
@@ -88,7 +92,7 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     sign_out @member
 
     sign_in @superuser
-    get limits_path
+    get usage_path
     assert_select ".flash.alert", /\A\s*1 fire refused\s*\z/
   end
 
@@ -107,19 +111,22 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     sign_in @superuser
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: -1 } }
 
-    assert_response :unprocessable_entity
+    follow_redirect!
+    assert_select ".flash.alert", /must be in/
     assert_select ".limits-row--ok td", "1 / 100"
-    assert_select "input[name='deployment_setting[unattended_daily_runs]'][value='-1']"
+    assert_select "input[name='deployment_setting[unattended_daily_runs]'][value='100']"
   end
 
   test "limits beyond the columns' capacity are refused" do
     sign_in @superuser
     [ { unattended_daily_runs: 2_147_483_648 }, { unattended_daily_cost: "100000000" }, { unattended_daily_cost: "99999999.995" } ].each do |params|
       patch limits_path, params: { deployment_setting: params }
-      assert_response :unprocessable_entity
+      assert_redirected_to usage_path
+      assert flash[:alert].present?
     end
+    assert_nil DeploymentSetting.first
 
     patch limits_path, params: { deployment_setting: { unattended_daily_runs: 2_147_483_647, unattended_daily_cost: "99999999.99" } }
-    assert_redirected_to limits_path
+    assert_redirected_to usage_path
   end
 end

@@ -1,0 +1,8 @@
+<% over, near, refused = budgets.count(&:reached?), budgets.count(&:near?), budgets.sum(&:refusals) %>
+<% if [ over, near, refused ].any?(&:positive?) %>
+  <div class="flash <%= over.positive? || refused.positive? ? 'alert' : 'warn' %>" role="status">
+    <%= [ (t('.over', count: over) if over.positive?),
+          (t('.near', count: near) if near.positive?),
+          (t('.refused', count: refused) if refused.positive?) ].compact.join(" · ") %>
+  </div>
+<% end %>

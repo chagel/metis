@@ -7,6 +7,8 @@
 
   <div class="pane-body">
     <div class="pane-inner">
+      <%= render "limits_banner", budgets: @budgets if @budgets %>
+
       <nav class="routine-tabs usage-filters">
         <% UsageReport::PERIODS.each_key do |period| %>
           <%= link_to usage_path(period: period, team_id: params[:team_id]),
@@ -61,6 +63,8 @@
       <% end %>
       <%= render "table", title: t('.by_model'), rows: @report.by_model,
             label: ->(key) { key || t("settings.usage.show.unknown_model") } %>
+
+      <%= render "limits", setting: @setting, budgets: @budgets if @budgets %>
     </div>
   </div>
 </main>
