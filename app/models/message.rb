@@ -51,6 +51,7 @@ class Message < ApplicationRecord
   scope :applying_memories, -> { where("cardinality(messages.applied_memory_ids) > 0") }
   # An in-flight turn: the assistant message still pending or streaming.
   scope :inflight, -> { assistant.where(streaming_status: %i[pending streaming]) }
+  scope :settled, -> { assistant.where.not(streaming_status: %i[pending streaming]) }
 
   # Generate the title the moment the user's message lands — in parallel
   # with the (possibly slow) assistant reply — so the conversation never

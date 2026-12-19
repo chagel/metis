@@ -46,6 +46,9 @@ class Conversation < ApplicationRecord
   # (_convo.html.erb): a workflow run, else a routine fire, else a plain
   # chat. Used by the sidebar's kind filter.
   scope :chats, -> { where(routine_id: nil).where.missing(:workflow_run) }
+  # The same kinds as a SQL expression; needs a LEFT JOIN on workflow_runs.
+  KIND_SQL = "CASE WHEN workflow_runs.id IS NOT NULL THEN 'workflow' " \
+             "WHEN conversations.routine_id IS NOT NULL THEN 'routine' ELSE 'chat' END".freeze
 
   # Runs of a purpose routine (Foresight, MemoryReview), kept after the
   # routine itself is deleted.

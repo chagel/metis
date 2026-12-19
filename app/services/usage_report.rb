@@ -4,19 +4,20 @@
 class UsageReport
   PERIODS = { "24h" => 24.hours, "7d" => 7.days, "30d" => 30.days }.freeze
 
-  Row = Data.define(:key, :cost, :turns, :input_tokens, :output_tokens, :cache_read_tokens)
+  Row = Data.define(:key, :cost, :turns, :input_tokens, :output_tokens, :cache_read_tokens) do
+    def self.empty(key) = new(key, 0.0, 0, 0, 0, 0)
+  end
 
-  SUMS = [
-    "COALESCE(SUM(messages.cost), 0)",
-    "COUNT(*)",
-    "COALESCE(SUM(messages.input_tokens), 0)",
-    "COALESCE(SUM(messages.output_tokens), 0)",
-    "COALESCE(SUM(messages.cache_read_tokens), 0)"
-  ].map { |sql| Arel.sql(sql) }.freeze
+  SUMS = %w[SUM(messages.cost) COUNT(*) SUM(messages.input_tokens) SUM(messages.output_tokens)
+            SUM(messages.cache_read_tokens)].map { |sql| Arel.sql(sql) }.freeze
 
-  ACTOR = "COALESCE(trigger.sender_id, conversations.user_id)".freeze
-  SOURCE = "CASE WHEN conversations.routine_id IS NOT NULL THEN 'routine' " \
-           "WHEN workflow_runs.id IS NOT NULL THEN 'workflow' ELSE 'chat' END".freeze
+  STARTER_JOIN = <<~SQL.squish.freeze
+    LEFT JOIN LATERAL (
+      SELECT starter.sender_id FROM messages starter
+      WHERE starter.conversation_id = messages.conversation_id AND starter.role = 0 AND starter.id < messages.id
+      ORDER BY starter.id DESC LIMIT 1
+    ) starter ON true
+  SQL
 
   attr_reader :period, :team
 
@@ -27,49 +28,47 @@ class UsageReport
 
   def since = PERIODS.fetch(period).ago
 
-  def totals = rows(nil).first || Row.new(nil, 0.0, 0, 0, 0, 0)
+  def totals = @totals ||= row(nil, turns.pick(*SUMS))
 
-  def uncosted_turns = turns.where(cost: nil).count
+  def uncosted_turns = @uncosted_turns ||= turns.where(cost: nil).count
 
-  def by_user = rows(ACTOR)
+  def by_user = grouped("COALESCE(starter.sender_id, conversations.user_id)", turns.joins(STARTER_JOIN))
 
-  def by_team = rows("conversations.team_id")
+  def by_team = grouped("conversations.team_id")
 
-  def by_model = rows("COALESCE(messages.model_key, '')")
+  def by_model = grouped("messages.model_key")
 
-  def by_source = rows(SOURCE)
+  def by_source = grouped(Conversation::KIND_SQL, turns.joins("LEFT JOIN workflow_runs ON workflow_runs.conversation_id = conversations.id"))
 
   # One row per calendar day in the viewer's zone, empty days included.
   def by_day
-    day = "DATE(messages.created_at AT TIME ZONE 'UTC' AT TIME ZONE #{Message.connection.quote(Time.zone.tzinfo.name)})"
-    found = rows(day).index_by(&:key)
-    (since.to_date..Time.zone.today).map { |date| found[date] || Row.new(date, 0.0, 0, 0, 0, 0) }
+    @by_day ||= begin
+      zone = Message.connection.quote(Time.zone.tzinfo.name)
+      found = grouped("DATE(messages.created_at AT TIME ZONE 'UTC' AT TIME ZONE #{zone})").index_by(&:key)
+      (since.to_date..Time.zone.today).map { |date| found[date] || Row.empty(date) }
+    end
+  end
+
+  # A day's spend as a percentage of the busiest day's.
+  def day_share(day)
+    peak = by_day.map(&:cost).max
+    peak.positive? ? (day.cost / peak * 100).round(1) : 0
   end
 
   private
 
-  def rows(group)
-    (@rows ||= {})[group] ||= begin
-      relation = group ? turns.group(Arel.sql(group)).order(SUMS.first.desc) : turns
-      relation.pluck(*[ (Arel.sql(group) if group), *SUMS ].compact).map do |values|
-        values = [ nil, *values ] unless group
-        key, cost, *counts = values
-        Row.new(key, cost.to_f, *counts.map(&:to_i))
-      end
-    end
+  def grouped(expression, scope = turns)
+    (@grouped ||= {})[expression] ||= scope.group(Arel.sql(expression)).order(Arel.sql("SUM(messages.cost) DESC NULLS LAST"))
+      .pluck(Arel.sql(expression), *SUMS).map { |key, *sums| row(key, sums) }
+  end
+
+  def row(key, sums)
+    cost, *counts = sums
+    Row.new(key, cost.to_f, *counts.map(&:to_i))
   end
 
   def turns
-    scope = Message.assistant.where(created_at: since..).where.not(streaming_status: %i[pending streaming])
-      .joins(:conversation)
-      .joins("LEFT JOIN workflow_runs ON workflow_runs.conversation_id = conversations.id")
-      .joins(<<~SQL.squish)
-        LEFT JOIN LATERAL (
-          SELECT starter.sender_id FROM messages starter
-          WHERE starter.conversation_id = messages.conversation_id AND starter.role = 0 AND starter.id < messages.id
-          ORDER BY starter.id DESC LIMIT 1
-        ) trigger ON true
-      SQL
+    scope = Message.settled.where(created_at: since..).joins(:conversation)
     team ? scope.where(conversations: { team_id: team.id }) : scope
   end
 end

@@ -113,7 +113,7 @@
         <span><%= t('.limits') %></span>
       <% end %>
     <% end %>
-    <% if current_user.superuser? || team_manager? %>
+    <% if usage_viewer? %>
       <%= link_to usage_path,
             class: "nav-item#{' on' if controller_name == 'usage'}" do %>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"

@@ -3,22 +3,16 @@
 class Settings::UsageController < ApplicationController
   layout "settings"
 
-  before_action :require_usage_access!
+  before_action -> { redirect_to profile_path, alert: t("flash.authorization.not_team_admin") unless usage_viewer? }
 
   def show
     @teams = Team.order(:name) if current_user.superuser?
     @report = UsageReport.new(period: params[:period], team: report_team)
     @users = User.where(id: @report.by_user.map(&:key)).index_by(&:id)
-    @team_names = Team.where(id: @report.by_team.map(&:key)).pluck(:id, :name).to_h
+    @team_names = Team.where(id: @report.by_team.map(&:key)).pluck(:id, :name).to_h if @teams && @report.team.nil?
   end
 
   private
-
-  def require_usage_access!
-    return if current_user.superuser? || team_manager?
-
-    redirect_to profile_path, alert: t("flash.authorization.not_team_admin")
-  end
 
   def report_team
     return current_team unless current_user.superuser?

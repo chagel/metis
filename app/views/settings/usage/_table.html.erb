@@ -7,22 +7,14 @@
       <thead>
         <tr>
           <th></th>
-          <th><%= t('settings.usage.show.col.cost') %></th>
-          <th><%= t('settings.usage.show.col.turns') %></th>
-          <th><%= t('settings.usage.show.col.input') %></th>
-          <th><%= t('settings.usage.show.col.output') %></th>
-          <th><%= t('settings.usage.show.col.cache') %></th>
+          <% usage_cells(rows.first).each do |label, _| %><th><%= label %></th><% end %>
         </tr>
       </thead>
       <tbody>
         <% rows.each do |row| %>
           <tr>
             <td><%= label.call(row.key) %></td>
-            <td>$<%= format("%.2f", row.cost) %></td>
-            <td><%= number_with_delimiter(row.turns) %></td>
-            <td><%= number_to_human(row.input_tokens, precision: 3) %></td>
-            <td><%= number_to_human(row.output_tokens, precision: 3) %></td>
-            <td><%= number_to_human(row.cache_read_tokens, precision: 3) %></td>
+            <% usage_cells(row).each do |_, value| %><td><%= value %></td><% end %>
           </tr>
         <% end %>
       </tbody>
