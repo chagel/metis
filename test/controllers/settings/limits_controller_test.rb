@@ -103,6 +103,12 @@ class Settings::LimitsControllerTest < ActionDispatch::IntegrationTest
     get limits_path
     assert_select ".flash", count: 0
     assert_select ".limits-row--ok td", text: "1"
+    sign_out @superuser
+
+    sign_in @member
+    get routines_path
+    assert_select ".flash.notice", /\A\s*1 fire was refused in the last 24 hours\.\s*\z/
+    assert_select ".flash.alert", count: 0
   end
 
   test "a zero cap says runs are off rather than waiting on the window" do
