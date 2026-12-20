@@ -355,7 +355,7 @@ en:
         cost_hint: "Leave blank for the deployment default ($%{value})."
         save: "Save limits"
         usage_title: "Last 24 hours"
-        usage_sub: "Users with a routine run or a refused fire. Amber from 80% of a limit; red at a limit or after a refusal."
+        usage_sub: "Users with a routine run or a refused fire. Amber from 80% of a limit; red at a limit or after a refusal under the current limits."
         usage_empty: "No routine runs in the last 24 hours."
         col:
           user: "User"
