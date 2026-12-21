@@ -53,7 +53,7 @@ class Routine
         case operator
         when "contains" then actual.to_s.downcase.include?(value.to_s.downcase)
         when "not" then actual != value
-        when "present" then actual.nil? != value
+        when "present" then !actual.nil? == value
         end
       end
     end

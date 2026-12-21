@@ -105,6 +105,15 @@ class Routine
       end
     end
 
+    test "a non-boolean present operand never matches" do
+      webhook_routine(trigger_config: { "conditions" => { "action" => { "present" => "true" } } })
+
+      assert_no_difference -> { @team.conversations.count } do
+        Routine::EventDispatcher.dispatch(event("pull_request.opened", "action" => "opened"))
+        Routine::EventDispatcher.dispatch(event("pull_request.opened"))
+      end
+    end
+
     test "an unknown condition operator never fires" do
       webhook_routine(trigger_config: { "conditions" => { "action" => { "matches" => "opened" } } })
 
