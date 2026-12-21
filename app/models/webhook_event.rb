@@ -14,6 +14,13 @@ class WebhookEvent < ApplicationRecord
 
   after_create_commit :dispatch_routines
 
+  # The GitHub issue or pull request an event is about, or nil.
+  def subject
+    repo = payload.dig("repository", "full_name")
+    number = payload["number"] || payload.dig("pull_request", "number") || payload.dig("issue", "number")
+    "#{repo}##{number}" if repo && number
+  end
+
   def present
     (linear? ? Presenter::Linear : Presenter).new(self)
   end

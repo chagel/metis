@@ -94,7 +94,7 @@ class Routine < ApplicationRecord
       UnattendedBudget.new(user).check!
       user.conversations.create!(
         team: team, project: project, routine: self,
-        settings: run_settings.merge({ "fired_by_routine" => true, "purpose" => trigger_config["purpose"] }.compact),
+        settings: run_settings.merge({ "fired_by_routine" => true, "purpose" => trigger_config["purpose"], "event_subject" => event&.subject }.compact),
         visibility: visibility, title: name
       )
     end
@@ -130,8 +130,13 @@ class Routine < ApplicationRecord
     event.event_type.to_s.start_with?(pattern.delete_suffix("*"))
   end
 
-  def within_cooldown?
-    cooldown_seconds.positive? && last_run_at.present? && last_run_at > cooldown_seconds.seconds.ago
+  # With a subject, the cooldown applies per issue or PR, so a burst across
+  # different PRs isn't dropped.
+  def within_cooldown?(subject: nil)
+    return false unless cooldown_seconds.positive?
+    return last_run_at.present? && last_run_at > cooldown_seconds.seconds.ago unless subject
+
+    conversations.where(created_at: cooldown_seconds.seconds.ago..).where("settings->>'event_subject' = ?", subject).exists?
   end
 
   def friendly_schedule
