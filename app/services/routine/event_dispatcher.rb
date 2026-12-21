@@ -5,6 +5,8 @@ class Routine
   # cooldown, per issue or PR when the event names one, all gate a fire.
   # Best-effort per routine.
   class EventDispatcher
+    OPERATORS = %w[contains not present].freeze
+
     def self.dispatch(event)
       new(event).dispatch
     end
@@ -35,8 +37,8 @@ class Routine
     end
 
     # Every condition (dotted path → expected) must hold for the payload value
-    # at that path. A plain expected value means equality; a hash names
-    # operators. An unknown operator fails, so a typo never widens a trigger.
+    # at that path. A hash made only of OPERATORS applies them; any other value,
+    # an object or an operator typo included, means equality.
     def conditions_met?(routine)
       conditions = routine.trigger_config["conditions"]
       return true unless conditions.is_a?(Hash) && conditions.any?
@@ -45,16 +47,19 @@ class Routine
     end
 
     def condition_met?(actual, expected)
-      return actual == expected unless expected.is_a?(Hash)
+      return actual == expected unless operators?(expected)
 
       expected.all? do |operator, value|
         case operator
         when "contains" then actual.to_s.downcase.include?(value.to_s.downcase)
         when "not" then actual != value
-        when "present" then actual.present? == value
-        else false
+        when "present" then actual.nil? != value
         end
       end
+    end
+
+    def operators?(expected)
+      expected.is_a?(Hash) && expected.any? && expected.keys.all? { |key| OPERATORS.include?(key) }
     end
 
     def dig_path(path)

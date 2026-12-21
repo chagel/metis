@@ -76,8 +76,9 @@ else the catalog default (`docs/configuration.md#providers`).
    (`WebhookEvent#subject`, kept on the run as `settings["event_subject"]`),
    else across the routine; a skip is logged. A condition's value is matched
    by equality, or names operators: `{"contains": "@metis"}`
-   (case-insensitive substring), `{"not": "Bot"}`, `{"present": true}`. An
-   unknown operator never matches. Filter here rather than in the prompt:
+   (case-insensitive substring), `{"not": "Bot"}`, `{"present": true}`
+   (not null; `false` counts as present). An object that isn't made only of
+   operators, a typo included, is matched by equality. Filter here rather than in the prompt:
    an event a condition rejects never runs, never counts toward the
    unattended budget and never starts a cooldown. **This is the trigger half of the collect-then-trigger split
    the webhook collector set up** (`docs/workflows.md` Phase 4) — the

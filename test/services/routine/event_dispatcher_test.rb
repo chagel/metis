@@ -90,6 +90,21 @@ class Routine
       end
     end
 
+    test "an object value without operators still means equality, and present counts false" do
+      webhook_routine(trigger_config: { "conditions" => {
+        "pull_request.base" => { "ref" => "main" }, "pull_request.draft" => { "present" => true }
+      } })
+      pr = ->(base, draft) { event("pull_request.opened", "pull_request" => { "base" => base, "draft" => draft }) }
+
+      assert_no_difference -> { @team.conversations.count } do
+        Routine::EventDispatcher.dispatch(pr.({ "ref" => "dev" }, false))
+        Routine::EventDispatcher.dispatch(pr.({ "ref" => "main" }, nil))
+      end
+      assert_difference -> { @team.conversations.count }, 1 do
+        Routine::EventDispatcher.dispatch(pr.({ "ref" => "main" }, false))
+      end
+    end
+
     test "an unknown condition operator never fires" do
       webhook_routine(trigger_config: { "conditions" => { "action" => { "matches" => "opened" } } })
 
