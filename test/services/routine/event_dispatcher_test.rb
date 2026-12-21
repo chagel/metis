@@ -70,6 +70,46 @@ class Routine
       end
     end
 
+    test "condition operators: contains, not and present" do
+      webhook_routine(event_type: "issue_comment.created", trigger_config: { "conditions" => {
+        "comment.body" => { "contains" => "@metis" },
+        "sender.type" => { "not" => "Bot" },
+        "issue.pull_request" => { "present" => true }
+      } })
+      comment = ->(body, sender: "User", pr: { "url" => "x" }) {
+        event("issue_comment.created", "comment" => { "body" => body }, "sender" => { "type" => sender }, "issue" => { "pull_request" => pr }.compact)
+      }
+
+      assert_no_difference -> { @team.conversations.count } do
+        Routine::EventDispatcher.dispatch(comment.("looks good"))
+        Routine::EventDispatcher.dispatch(comment.("@metis review", sender: "Bot"))
+        Routine::EventDispatcher.dispatch(comment.("@metis review", pr: nil))
+      end
+      assert_difference -> { @team.conversations.count }, 1 do
+        Routine::EventDispatcher.dispatch(comment.("@Metis please review"))
+      end
+    end
+
+    test "an unknown condition operator never fires" do
+      webhook_routine(trigger_config: { "conditions" => { "action" => { "matches" => "opened" } } })
+
+      assert_no_difference -> { @team.conversations.count } do
+        Routine::EventDispatcher.dispatch(event("pull_request.opened", "action" => "opened"))
+      end
+    end
+
+    test "an ignored comment doesn't start the cooldown for a real request on the same PR" do
+      webhook_routine(event_type: "issue_comment.created", trigger_config: {
+        "cooldown_seconds" => 300, "conditions" => { "comment.body" => { "contains" => "@metis" } }
+      })
+      comment = ->(body) { event("issue_comment.created", "repository" => { "full_name" => "acme/app" }, "issue" => { "number" => 7 }, "comment" => { "body" => body }) }
+
+      assert_difference -> { @team.conversations.count }, 1 do
+        Routine::EventDispatcher.dispatch(comment.("CI passed"))
+        Routine::EventDispatcher.dispatch(comment.("@metis review"))
+      end
+    end
+
     test "a saved webhook event enqueues the dispatch job" do
       assert_enqueued_with(job: RoutineDispatchJob) do
         WebhookEvent.create!(team: @team, provider: :github, event_type: "push", payload: {})
