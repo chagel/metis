@@ -46,6 +46,19 @@ class Routine
       end
     end
 
+    test "a cooldown applies per pull request, not across the routine" do
+      webhook_routine(trigger_config: { "cooldown_seconds" => 300 })
+      pr = ->(number) { event("pull_request.opened", "repository" => { "full_name" => "acme/app" }, "number" => number) }
+
+      assert_difference -> { @team.conversations.count }, 2 do
+        Routine::EventDispatcher.dispatch(pr.(1))
+        Routine::EventDispatcher.dispatch(pr.(2))
+      end
+      assert_no_difference -> { @team.conversations.count } do
+        Routine::EventDispatcher.dispatch(pr.(1))
+      end
+    end
+
     test "honors trigger_config conditions on the payload" do
       webhook_routine(trigger_config: { "conditions" => { "action" => "opened" } })
 

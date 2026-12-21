@@ -1,8 +1,9 @@
 class Routine
   # Matches an inbound WebhookEvent against the team's enabled event routines
-  # and fires each one. Wildcard event_type, a per-routine cooldown, and
-  # optional trigger_config["conditions"] (dotted-path equality on the
-  # payload) all gate a fire. Best-effort per routine.
+  # and fires each one. Wildcard event_type, optional
+  # trigger_config["conditions"] (dotted-path equality on the payload) and a
+  # cooldown, per issue or PR when the event names one, all gate a fire.
+  # Best-effort per routine.
   class EventDispatcher
     def self.dispatch(event)
       new(event).dispatch
@@ -14,8 +15,12 @@ class Routine
 
     def dispatch
       candidates.each do |routine|
-        next if routine.within_cooldown?
         next unless conditions_met?(routine)
+
+        if routine.within_cooldown?(subject: @event.subject)
+          Rails.logger.info("Routine::EventDispatcher: routine #{routine.id} skipped event #{@event.id} inside its cooldown")
+          next
+        end
 
         routine.fire!(event: @event)
       rescue StandardError => e
