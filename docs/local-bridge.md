@@ -207,7 +207,7 @@ session.** There is no pi-session continuity across the cloud→local
 boundary (different machines); this bundle is the local agent's entire
 brief, which is why nothing in it is truncated. (`repo_hint` and a
 rendered `agents_md` stay future work — projects don't yet carry a repo
-binding.)
+binding.) The file URLs need no session and expire after a week.
 
 ### `POST /api/bridge/tasks/:id/events` (optional progress)
 

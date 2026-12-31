@@ -7,7 +7,9 @@ Rails.application.routes.draw do
 
   devise_for :users, controllers: {
     omniauth_callbacks: "users/omniauth_callbacks",
-    registrations: "users/registrations"
+    passwords: "users/passwords",
+    registrations: "users/registrations",
+    sessions: "users/sessions"
   }
   # Native Google sign-in: Google blocks OAuth inside webviews, so the
   # iOS app runs Google Sign-In natively and posts the ID token here.
