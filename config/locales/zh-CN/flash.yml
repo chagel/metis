@@ -185,6 +185,7 @@
         destroy:
           notice: "邀请已撤销。"
     users:
+      rate_limited: "尝试次数过多，请稍后再试。"
       omniauth_callbacks:
         failure:
           cancelled: "登录已取消。"

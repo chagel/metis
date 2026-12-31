@@ -35,5 +35,10 @@ module Metis
     # Serve Active Storage blobs/representations under /files instead of
     # the default /rails/active_storage.
     config.active_storage.routes_prefix = "/files"
+
+    # File links work without a session (bridge workers, sandboxed agents and
+    # shared chats need that), so they expire. A week outlasts a run that
+    # waits on approval; pages render fresh links on every view.
+    config.active_storage.urls_expire_in = 7.days
   end
 end

@@ -192,6 +192,7 @@ en:
         destroy:
           notice: "Invitation revoked."
     users:
+      rate_limited: "Too many attempts. Please try again later."
       omniauth_callbacks:
         failure:
           cancelled: "Sign-in was cancelled."

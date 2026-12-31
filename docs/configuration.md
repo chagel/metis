@@ -268,3 +268,7 @@ the trust model: the password form does **not** verify mailbox ownership
 (Metis has no email confirmation step), so anyone *claiming* an allowed
 address can register; OAuth sign-ups only match on provider-verified
 emails. Use it on domains where that trade-off is acceptable.
+
+Sign-in is limited to 10 attempts per IP every 3 minutes. Password reset is
+limited to 10 requests per IP and 3 per email every hour, and answers the
+same way whether or not the account exists.
